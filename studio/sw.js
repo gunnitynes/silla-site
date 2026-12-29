@@ -1,0 +1,11 @@
+// Shows the draft as if it were the site: studio/live/... is the draft where there is one, and the real file otherwise.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+const LIVE = new URL('live/', self.registration.scope).href, ROOT = new URL('../', self.registration.scope).href;
+self.addEventListener('fetch', e => {
+  const u = e.request.url.split(/[?#]/)[0]; if (!u.startsWith(LIVE)) return;
+  e.respondWith((async () => {
+    const hit = await (await caches.open('silla-draft')).match(u); if (hit) return hit;
+    const range = e.request.headers.get('range'); return fetch(ROOT + u.slice(LIVE.length), { headers: range ? { range } : {}, cache: 'no-cache' });
+  })());
+});

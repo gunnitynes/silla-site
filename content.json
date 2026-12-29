@@ -1,0 +1,1699 @@
+{
+ "about": {
+  "text": [
+   "Sigurlaug Gísladóttir is an Icelandic artist, musician, and video director. They attended the Fine Arts Department of Listaháskóla Íslands from 2005-2009.",
+   "Sigurlaug has been a member of various musical projects since 2005, including Mr. Silla, múm, Snorri Helgason, Mice Parade, Jae Tyler, and SANDS. They have toured extensively worldwide with these bands/projects since 2007.",
+   "Sigurlaug has been nominated for multiple Icelandic Music Awards and has directed and produced numerous music videos, including “Rome” by Jelena Ciric, which was nominated for music video of the year at the 2023 Icelandic Music Awards.",
+   "They have also composed music for various ad campaigns and have exhibited their visual art in solo and joint exhibitions."
+  ],
+  "mails": [
+   "sillablack@gmail.com",
+   "mrsillamusic@gmail.com"
+  ],
+  "booking": "info@mirageagency.net",
+  "links": [
+   {
+    "t": "Instagram",
+    "u": "https://www.instagram.com/mistersilla"
+   },
+   {
+    "t": "Facebook",
+    "u": "https://www.facebook.com/sillasilla"
+   }
+  ],
+  "face": "about"
+ },
+ "silla": {
+  "face": "whole"
+ },
+ "listen": {
+  "players": [
+   {
+    "t": "Hands on Hands",
+    "u": "https://open.spotify.com/album/66keDJlUxD7A8VqBvEZ07B"
+   },
+   {
+    "t": "Mr. Silla",
+    "u": "https://open.spotify.com/album/3QK01gwO6uJOT3c8glCFjW"
+   },
+   {
+    "t": "Musical collaborations",
+    "u": "https://open.spotify.com/playlist/1vqy9b2gYjJaJsnkzPMGHU"
+   }
+  ],
+  "links": [
+   {
+    "t": "Vinyl + Merch",
+    "u": "https://mrsilla.bandcamp.com/releases"
+   },
+   {
+    "t": "Hands on Hands on other services",
+    "u": "https://album.link/i/1472526429"
+   }
+  ],
+  "face": "listen"
+ },
+ "songs": [
+  {
+   "t": "Coal",
+   "yt": "JdKV_A0LHjw",
+   "pic": "video/yt-JdKV_A0LHjw.jpg"
+  },
+  {
+   "t": "Underneath",
+   "yt": "lGdOnNAQ43Y",
+   "pic": "img/film/underneath.jpg"
+  },
+  {
+   "t": "Gloria",
+   "yt": "OzcSkmIte-4",
+   "pic": "video/yt-OzcSkmIte-4.jpg"
+  },
+  {
+   "t": "Butter on it, with Páll Ivan frá Eiðum",
+   "yt": "asjkyW3C6f0",
+   "pic": "img/film/butter-on-it.jpg"
+  },
+  {
+   "t": "Naruto (say you wanna run away)",
+   "yt": "sYqMLbpd-s0",
+   "pic": "video/yt-sYqMLbpd-s0.jpg"
+  },
+  {
+   "t": "Look at the light",
+   "yt": "v3o6PLqHpuE",
+   "pic": "img/film/look-at-the-light.jpg"
+  },
+  {
+   "t": "Breathe",
+   "yt": "iJJUASmRfAE",
+   "pic": "video/yt-iJJUASmRfAE.jpg"
+  }
+ ],
+ "tour": {
+  "quiet": [
+   "NO SHOWS AT THE MOMENT LOVERS",
+   "HOPEFULLY",
+   "SEE",
+   "YOU SOON"
+  ],
+  "shows": [
+   {
+    "date": "2026-11-06",
+    "city": "Reykjavík, Iceland",
+    "venue": "marvaða",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2025-10-08",
+    "city": "San Francisco, USA",
+    "venue": "The Independent",
+    "note": "with múm",
+    "tickets": ""
+   },
+   {
+    "date": "2025-10-07",
+    "city": "Sacramento, USA",
+    "venue": "Harlow’s",
+    "note": "with múm",
+    "tickets": ""
+   },
+   {
+    "date": "2025-10-04",
+    "city": "Vancouver, Canada",
+    "venue": "The Pearl",
+    "note": "with múm",
+    "tickets": ""
+   },
+   {
+    "date": "2025-09-26",
+    "city": "Chicago, USA",
+    "venue": "Old Town School of Folk Music",
+    "note": "with múm",
+    "tickets": ""
+   },
+   {
+    "date": "2025-09-23",
+    "city": "Portland, USA",
+    "venue": "SPACE",
+    "note": "with múm",
+    "tickets": ""
+   },
+   {
+    "date": "2021-08-28",
+    "city": "Berlin, Germany",
+    "venue": "Çaystube",
+    "note": "Pop-Kultur",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-29",
+    "city": "Guagnano, Italy",
+    "venue": "Arci Rubik",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-28",
+    "city": "Terlizzi, Italy",
+    "venue": "MAT Laboratorio Urbano",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-25",
+    "city": "Rome, Italy",
+    "venue": "Trenta Formiche",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-20",
+    "city": "Poznań, Poland",
+    "venue": "Próżność",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-19",
+    "city": "Warsaw, Poland",
+    "venue": "BARdzo bardzo",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-17",
+    "city": "Košice, Slovakia",
+    "venue": "Tabačka Kulturfabrik",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-14",
+    "city": "Jena, Germany",
+    "venue": "Trafo",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2020-02-13",
+    "city": "Hannover, Germany",
+    "venue": "Feinkost Lampe",
+    "note": "with Jae Tyler",
+    "tickets": ""
+   },
+   {
+    "date": "2019-09-20",
+    "city": "Bethesda, Wales",
+    "venue": "Neuadd Ogwen",
+    "note": "Ara Deg",
+    "tickets": ""
+   },
+   {
+    "date": "2019-08-21",
+    "city": "Kraków, Poland",
+    "venue": "BAL",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2019-04-27",
+    "city": "Oslo, Norway",
+    "venue": "Subscene",
+    "note": "with Einar Stray Orchestra",
+    "tickets": ""
+   },
+   {
+    "date": "2019-04-20",
+    "city": "Amsterdam, Netherlands",
+    "venue": "Melkweg",
+    "note": "Nordic Delight",
+    "tickets": ""
+   },
+   {
+    "date": "2018-11-08",
+    "city": "Reykjavík, Iceland",
+    "venue": "Gamla Bíó",
+    "note": "Iceland Airwaves",
+    "tickets": ""
+   },
+   {
+    "date": "2018-10-18",
+    "city": "Lugano, Switzerland",
+    "venue": "Studio Foce",
+    "note": "with Peter Broderick",
+    "tickets": ""
+   },
+   {
+    "date": "2018-05-31",
+    "city": "Berlin, Germany",
+    "venue": "Kantine am Berghain",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2017-12-30",
+    "city": "Reykjavík, Iceland",
+    "venue": "Harpa",
+    "note": "Norður og niður",
+    "tickets": ""
+   },
+   {
+    "date": "2017-06-13",
+    "city": "Berlin, Germany",
+    "venue": "Roter Salon, Volksbühne",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2017-04-27",
+    "city": "London, England",
+    "venue": "Birthdays",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2017-04-22",
+    "city": "Munich, Germany",
+    "venue": "Milla",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2016-04-30",
+    "city": "Copenhagen, Denmark",
+    "venue": "Nordatlantens Brygge",
+    "note": "with My Bubba",
+    "tickets": ""
+   },
+   {
+    "date": "2016-03-31",
+    "city": "London, England",
+    "venue": "The Lexington",
+    "note": "with Gundelach",
+    "tickets": ""
+   },
+   {
+    "date": "2015-11-06",
+    "city": "Reykjavík, Iceland",
+    "venue": "Loft Hostel",
+    "note": "Iceland Airwaves",
+    "tickets": ""
+   },
+   {
+    "date": "2015-09-26",
+    "city": "Denver, USA",
+    "venue": "Hi-Dive",
+    "note": "Reykjavík Calling",
+    "tickets": ""
+   },
+   {
+    "date": "2015-03-24",
+    "city": "Denver, USA",
+    "venue": "Hi-Dive",
+    "note": "with Delicate Steve",
+    "tickets": ""
+   },
+   {
+    "date": "2014-11-04",
+    "city": "Reykjavík, Iceland",
+    "venue": "KEX Hostel",
+    "note": "live on KEXP",
+    "tickets": ""
+   },
+   {
+    "date": "2014-07-26",
+    "city": "Reykjavík, Iceland",
+    "venue": "Mengi",
+    "note": "",
+    "tickets": ""
+   },
+   {
+    "date": "2012-10-31",
+    "city": "Reykjavík, Iceland",
+    "venue": "KEX Hostel",
+    "note": "live on KEXP",
+    "tickets": ""
+   },
+   {
+    "date": "2011-02-24",
+    "city": "Reykjavík, Iceland",
+    "venue": "Bakkus",
+    "note": "",
+    "tickets": ""
+   }
+  ],
+  "face": "shows"
+ },
+ "photos": [
+  "silla",
+  "listen",
+  "videos",
+  "shows",
+  "about"
+ ],
+ "exhibitions": [
+  {
+   "slug": "inexhahalele",
+   "name": "INEXHAHALELE",
+   "year": "2023",
+   "place": "Solo exhibition at Epal Gallery, October 2023.",
+   "ground": "breath",
+   "cover": "8ba66320c6324be3a20528dd39a7e4c1",
+   "wall": "8ba66320c6324be3a20528dd39a7e4c1",
+   "works": [
+    {
+     "id": "70aa436eb2244f6b97c16e13610e31f5",
+     "t": "Exhibition poster",
+     "d": ""
+    },
+    {
+     "id": "d28c550880634bb191012d082dcd3316",
+     "t": "Installation view",
+     "d": ""
+    },
+    {
+     "id": "64d092d1f2e54e1dbf4253b5321193d4",
+     "t": "“ll”",
+     "d": "Edition of 18, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "046b31a5e3ff41e3a6055398be402faa",
+     "t": "“Neptune”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "a42dc4c0b2fa459e962308384fa37e08",
+     "t": "“Inhale exhale”",
+     "d": "Edition of 18, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "5bea3c4190c14bf6add950f891287791",
+     "t": "“Yppi”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "5833b0e564ff4166a0ca94413297db14",
+     "t": "“Samasem”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "14c6d6ba5f1245c49c47b732997832f7",
+     "t": "“Don’t worry be happy”",
+     "d": "Edition of 20, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "7f5b01a5d3b64e5ea4f9fae99de5b628",
+     "t": "“U”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "397b412b7f254039bd38e3e8f668babd",
+     "t": "“Nonstop action and excitement”",
+     "d": "Edition of 16, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "a5d21e7506644078b9fe23eacafd8898",
+     "t": "“ORA”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "8ba66320c6324be3a20528dd39a7e4c1",
+     "t": "“Högna”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "36a8a5cd336641fcb931b2beb0b3561c",
+     "t": "“Pickle ball”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "07ebba49abc347899470359184786a7e",
+     "t": "“Eleven seven”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "06dbb3cc386e49eda0b9d39d4730c98f",
+     "t": "“You matter don’t give up”",
+     "d": "Edition of 12, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "e064847e68554d01ab3893a77ea367b5",
+     "t": "“Little red corvette”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "d86c5891c07a473bb5c3dc4ce4bc0d25",
+     "t": "“Akiya”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "287c0fa306e4478da2ae5411f9722f84",
+     "t": "“No smoking safety first”",
+     "d": "Edition of 12, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "5db82d64762c4c919981a43e54e9074a",
+     "t": "“Gimlet”",
+     "d": "Acrylic on mdf in oak frame. 60x90 cm. 2023."
+    },
+    {
+     "id": "322c1d0479394edfbd48e5f85972b586",
+     "t": "“Soulmate”",
+     "d": "Edition of 12, screen printed by hand on 300 gsm paper. 2023."
+    },
+    {
+     "id": "d5e79bacc21d41eaac767850ed389f37",
+     "t": "Installation view",
+     "d": ""
+    },
+    {
+     "id": "4d55b1d094f149bcbc58fd057ae227c3",
+     "t": "Installation view",
+     "d": ""
+    },
+    {
+     "id": "27fa0aa763154b8189149db9ac9d6d72",
+     "t": "Installation view",
+     "d": ""
+    },
+    {
+     "id": "5ba3833cc79842baa652df4cc7971793",
+     "t": "Installation view",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "slug": "spetson",
+   "name": "SPETSON",
+   "year": "2022",
+   "place": "Solo exhibition in Gallery Port, August 2022.",
+   "ground": "wool",
+   "cover": "ddecff21966f413c8613dbf5ff15f000",
+   "wall": "708358b3bc434261a72a323be885536a",
+   "works": [
+    {
+     "id": "262ebbd6f26a4fd0a9f7ba28ba578097",
+     "t": "Gallery Port 1",
+     "d": ""
+    },
+    {
+     "id": "6a7b8b0d48844ff789f69803a9504841",
+     "t": "Gallery Port 2",
+     "d": ""
+    },
+    {
+     "id": "58be109d66724ef18c5be5a297d3411b",
+     "t": "Gallery Port 3",
+     "d": ""
+    },
+    {
+     "id": "27d9127363454c1686ba0af76ab273ee",
+     "t": "Stuðlar og höfuðstafir",
+     "d": ""
+    },
+    {
+     "id": "708358b3bc434261a72a323be885536a",
+     "t": "Store bror",
+     "d": ""
+    },
+    {
+     "id": "75717c2c282e44e0b6f987ecb965911b",
+     "t": "Stefán and Pelamál",
+     "d": ""
+    },
+    {
+     "id": "458c6c5eba354c5abc3923f23aaac98f",
+     "t": "Stefán",
+     "d": ""
+    },
+    {
+     "id": "cd69a84632bd4b22a0c28d667b739d15",
+     "t": "Pelamál",
+     "d": ""
+    },
+    {
+     "id": "6f038a998e47441ba409f29e9439ee92",
+     "t": "Munnharpa",
+     "d": ""
+    },
+    {
+     "id": "42c9222d2cca493bafb2ed9c293a0893",
+     "t": "Mælikvarði",
+     "d": ""
+    },
+    {
+     "id": "b215c8e86da047eaacd0b122da279cf9",
+     "t": "Lille bror",
+     "d": ""
+    },
+    {
+     "id": "42738c1237fe462cb4b358fea5d69d00",
+     "t": "Lille gurk",
+     "d": ""
+    },
+    {
+     "id": "63dce4d7b1b0417a9318279ebf45eaef",
+     "t": "Hvítu mávar",
+     "d": ""
+    },
+    {
+     "id": "22fa4528394d427c806c4f4b7b220d8d",
+     "t": "Hundasúra 1",
+     "d": ""
+    },
+    {
+     "id": "1b64f9aaf6cc4519806be685b595c629",
+     "t": "Hundasúra 2",
+     "d": ""
+    },
+    {
+     "id": "427fd4481cd94b10bbb7f9f7f3cc096b",
+     "t": "Gufa",
+     "d": ""
+    },
+    {
+     "id": "47216c0d96c54ed1901a1648371c0bfa",
+     "t": "Friðrik",
+     "d": ""
+    },
+    {
+     "id": "c89051b7c30e490a98733e9101d07b2e",
+     "t": "Flugdreki",
+     "d": ""
+    },
+    {
+     "id": "f479b7043b564b89a1ea82a82882755d",
+     "t": "Ferrari",
+     "d": ""
+    },
+    {
+     "id": "649d25b75e6744c8ba8705e9d9c6ee94",
+     "t": "Elvis",
+     "d": ""
+    },
+    {
+     "id": "7d37a172ad5644659d0f033f964a4491",
+     "t": "Dax 1",
+     "d": ""
+    },
+    {
+     "id": "60ad04c7adb04640835234e6b3b4a17d",
+     "t": "Dax 2",
+     "d": ""
+    },
+    {
+     "id": "9decba08f2ae4a8f894462155f72323a",
+     "t": "Brim 1",
+     "d": ""
+    },
+    {
+     "id": "7dc258a8a9f142ebac4ae6b7077c8c98",
+     "t": "Brim 2",
+     "d": ""
+    },
+    {
+     "id": "67bf1660b91140f5a29dbb26c0514e51",
+     "t": "Bauja",
+     "d": ""
+    }
+   ]
+  },
+  {
+   "slug": "sub-arc",
+   "name": "SUB ARC",
+   "year": "2021",
+   "place": "Solo exhibition in Gallery Port, 2021.",
+   "ground": "wood",
+   "cover": "76abc90210544e0ca9733792abf8f03f",
+   "wall": "a8c8dfb0fcbc49c6ba483e50047e5260",
+   "works": [
+    {
+     "id": "340aedd7f0754ea291ea4689ca7488ef",
+     "t": "Braut // Track",
+     "d": "2021."
+    },
+    {
+     "id": "a8c8dfb0fcbc49c6ba483e50047e5260",
+     "t": "Snek",
+     "d": "2021."
+    },
+    {
+     "id": "76abc90210544e0ca9733792abf8f03f",
+     "t": "Dalur // Valley",
+     "d": "2021."
+    },
+    {
+     "id": "89856ae3e9194e9eb96beaee3f3f2546",
+     "t": "Bjarmi // Beam",
+     "d": "2021."
+    },
+    {
+     "id": "f2e91d468f384e71a03602a0750f5323",
+     "t": "Hnöttur // Globe",
+     "d": "2021."
+    },
+    {
+     "id": "9157b01b2ebe4a85b596916edc0de3db",
+     "t": "Kjammi // Jaw",
+     "d": "2021."
+    },
+    {
+     "id": "25e09c6364914476ae1a14cb95c2cbb8",
+     "t": "Að innan // Inside out",
+     "d": "2021."
+    },
+    {
+     "id": "a7acc1ba19d049bcb11363007c7ed3ef",
+     "t": "Að utan // Outside in",
+     "d": "2021."
+    },
+    {
+     "id": "111b21e4431b41aeb74a66ae6d0e734d",
+     "t": "Laumufrí // Sneaky vacation I",
+     "d": "2021."
+    },
+    {
+     "id": "00484e26607c47f1a6b73ac2a4cfedc8",
+     "t": "Laumufrí // Sneaky vacation II",
+     "d": "2021."
+    },
+    {
+     "id": "f2addad5c4344900b5249ffd678a61ad",
+     "t": "Laumufrí // Sneaky vacation III",
+     "d": "2021."
+    },
+    {
+     "id": "c4258387e6df496fb39ec88f4f733745",
+     "t": "Laumufrí // Sneaky vacation IV",
+     "d": "2021."
+    },
+    {
+     "id": "64b820a95c8d45ad9dc5d1efa323f5e4",
+     "t": "Laumufrí // Sneaky vacation V",
+     "d": "2021."
+    },
+    {
+     "id": "0f57e4798e50422597ed4ca404eadcf8",
+     "t": "Laumufrí // Sneaky vacation VI",
+     "d": "2021."
+    },
+    {
+     "id": "755c6df1d47b49b58d1e3fe062829df8",
+     "t": "Gísli",
+     "d": "2021."
+    },
+    {
+     "id": "77559f84576d4ebbacbc6f62a5d36ff5",
+     "t": "Eiríkur",
+     "d": "2021."
+    },
+    {
+     "id": "5cccada767b24eeba3d86754875492af",
+     "t": "Helgi",
+     "d": "2021."
+    }
+   ]
+  }
+ ],
+ "visuals": [
+  {
+   "t": "Jae Tyler Digest",
+   "d": "Visuals for Jae Tyler Digest tour.",
+   "file": "jae-tyler-digest",
+   "pic": "video/jae-tyler-digest.jpg"
+  },
+  {
+   "t": "Hands on Hands",
+   "d": "Visuals for Hands on Hands tour.",
+   "file": "hands-on-hands",
+   "pic": "video/hands-on-hands.jpg"
+  },
+  {
+   "t": "Mr. Silla",
+   "d": "Visuals for Mr. Silla tour.",
+   "file": "mr-silla-visuals",
+   "pic": "video/mr-silla-visuals.jpg"
+  },
+  {
+   "t": "Tíðni",
+   "d": "Graduation piece from Iceland University of the Arts, 2009.",
+   "file": "tidni",
+   "pic": "video/tidni.jpg"
+  }
+ ],
+ "visualsWall": "video/mr-silla-visuals.jpg",
+ "videos": [
+  {
+   "slug": "dth-bch",
+   "t": "DTH BCH",
+   "by": "Jae Tyler",
+   "year": "2022",
+   "yt": "c43EZVz4t2E",
+   "pic": "img/film/dth-bch.jpg",
+   "cr": [
+    "Director, DOP and editor Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "rome",
+   "t": "Rome",
+   "by": "Jelena Ciric",
+   "year": "2022",
+   "yt": "ATk7xht4qlM",
+   "pic": "img/film/rome.jpg",
+   "cr": [
+    "Director, DOP and editor Sigurlaug Gísladóttir",
+    "Codirector and DOP Andrea Björk Andrésdóttir",
+    "Production assistance Jeffrey Tyler Ludwick"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "rhodos",
+   "t": "Rhodos",
+   "by": "Ultraflex",
+   "year": "2022",
+   "yt": "_hPlYDuiRt4",
+   "pic": "img/film/rhodos.jpg",
+   "cr": [
+    "Director and DOP Sigurlaug Gísladóttir",
+    "Editing Katrín Helga Andrésdóttir and Kari Kamrud Jahnssen",
+    "Production assistant Karen Briem"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "iwlefc",
+   "t": "IWLEFC",
+   "by": "Apex Anima",
+   "year": "2021",
+   "yt": "uCtoTQR7IVM",
+   "pic": "img/film/iwlefc.jpg",
+   "cr": [
+    "Direction, editing and make up Sigurlaug Gísladóttir",
+    "Pole performance FRZNTE",
+    "Dance performance Pàw Meow Duduś aka Pleasure Oracle",
+    "Laser heel design Kolbeinn Hugi",
+    "Production assistance William Barnard and Jeffrey Tyler Ludwick"
+   ],
+   "note": "I want to lick the eyeballs of free market capitalism",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "ladder",
+   "t": "Ladder",
+   "by": "Eera",
+   "year": "2021",
+   "yt": "bDoVFKJ-MEY",
+   "pic": "img/film/ladder.jpg",
+   "cr": [
+    "Director, DOP and editor Sigurlaug Gísladóttir",
+    "Lighting and production assistant Andrea Björk Andrésdóttir",
+    "Production assistant Jeffrey Tyler Ludwick"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "high-on-desire",
+   "t": "High on desire",
+   "by": "Paul Rudolf",
+   "year": "2020",
+   "yt": "zhKOzx94wYk",
+   "pic": "img/film/high-on-desire.jpg",
+   "cr": [
+    "Director, DOP and editor Sigurlaug Gísladóttir",
+    "Production assistants Jóhanna Rakel Jónasdóttir, Jeffrey Tyler Ludwick",
+    "Post production Andrea Björk Andrésdóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "underneath",
+   "t": "Underneath",
+   "by": "Mr. Silla",
+   "year": "2020",
+   "yt": "lGdOnNAQ43Y",
+   "pic": "img/film/underneath.jpg",
+   "cr": [
+    "Direction and editing by Sigurlaug Gísladóttir",
+    "DOP Jóhanna Rakel Jónasdóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "look-at-the-light",
+   "t": "Look at the light",
+   "by": "Mr. Silla",
+   "year": "2019",
+   "yt": "v3o6PLqHpuE",
+   "pic": "img/film/look-at-the-light.jpg",
+   "cr": [
+    "Director, DOP and editor Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "fruitflies",
+   "t": "Fruitflies",
+   "by": "Jae Tyler",
+   "year": "",
+   "yt": "VRCf7HI6I5E",
+   "pic": "img/film/fruitflies.jpg",
+   "cr": [
+    "Directed, DOP and edited by Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "butter-on-it",
+   "t": "Butter on it",
+   "by": "Mr. Silla & Páll Ivan frá Eiðum",
+   "year": "2019",
+   "yt": "asjkyW3C6f0",
+   "pic": "img/film/butter-on-it.jpg",
+   "cr": [
+    "Video by Andrea Björk Andrésdóttir in collaboration with Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "exercise",
+   "t": "Exercise",
+   "by": "Jae Tyler",
+   "year": "2019",
+   "yt": "aX7YmQwHkGk",
+   "pic": "img/film/exercise.jpg",
+   "cr": [
+    "Directed, DOP and edited by Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "give-in",
+   "t": "Give in",
+   "by": "Special-K",
+   "year": "2018",
+   "yt": "HMFsdGKjvyU",
+   "pic": "img/film/give-in.jpg",
+   "cr": [
+    "Directed, DOP and edited by Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  },
+  {
+   "slug": "chasm",
+   "t": "Chasm",
+   "by": "Jae Tyler",
+   "year": "2018",
+   "file": "chasm",
+   "pic": "img/film/chasm.jpg",
+   "cr": [
+    "Song Jae Tyler",
+    "Video Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "The concept and production of this video is the brain-baby of band mate/Visual Guru, Sigurlaug Gísladóttir. She had the idea to use the Photo Booth app. on my MacBook Air in order to create multiple layers of characters interacting with one another. The result is a mid-fi, static sludge that relentlessly tries to swallow each version of me's attempt to obscure myself with the last. Always thinking of a cooler thing to say than before, but fighting that inexorable maelstrom of depression and self-loathing is the trade mark of my generation of artists, i think. All the more pointless does it seem to try and project your art onto the void we call \"pop culture\", which has met it's own event horizon of reconstituted trend and ephemera. This song and video reflect the necessary desire to put up a fight against your worst self, despite the often stronger desire to just eeeeease into the slipstream of meaninglessness... A.K.A the Chasm",
+   "quoteBy": "Jae Tyler"
+  },
+  {
+   "slug": "show-and-tell",
+   "t": "Show & Tell",
+   "by": "Jae Tyler",
+   "year": "2017",
+   "yt": "dNZuIWAfwBQ",
+   "pic": "img/film/show-and-tell.jpg",
+   "cr": [
+    "Directed, DOP and edited by Sigurlaug Gísladóttir"
+   ],
+   "note": "",
+   "quote": "",
+   "quoteBy": ""
+  }
+ ],
+ "design": [
+  {
+   "id": "6573f73aa5374eae98c08966f0561e3f",
+   "t": "Haunches II Heaven release show",
+   "d": "Poster. Athens, 2023.",
+   "kind": "poster"
+  },
+  {
+   "id": "89e5a86be2e64db28d199a6d30928bc1",
+   "t": "Haunches II Heaven release show",
+   "d": "Poster. Berlin, 2023.",
+   "kind": "poster"
+  },
+  {
+   "id": "9b2db937a6014049a51f8915a4ed2561",
+   "t": "Haunches II Heaven",
+   "d": "Album artwork. Jae Tyler. Street Pulse, 2023.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "4f50ad2c0194440bb7f0c07b3cd4dd42",
+   "t": "Haunches II Heaven",
+   "d": "Cassette design. Jae Tyler, 2023.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "b794534c3a3c499ab215ff906c4c027a",
+   "t": "Holding on",
+   "d": "Single artwork. Mr. Silla & New Jackson. Permanent Vacation, 2022.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "d4d77d2094d542569a2d2d2c0c34e4e3",
+   "t": "Reach for me",
+   "d": "Single artwork. Mr. Silla & New Jackson. Permanent Vacation, 2022.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "b180ba72441a45aa8b2a4c50d70c156d",
+   "t": "Hressó",
+   "d": "Show poster, 2020.",
+   "kind": "poster"
+  },
+  {
+   "id": "4b6c9341ed4643b38b12bbf4472e1c32",
+   "t": "Shameless/Limitless",
+   "d": "Show poster, 2020.",
+   "kind": "poster"
+  },
+  {
+   "id": "7be055ffa44b4365bd4a60823f5a1ad3",
+   "t": "Hands on Hands",
+   "d": "Album artwork. Mr. Silla. Making Records, 2019.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "db0b423c733741cfba3dd67e0af69264",
+   "t": "Nothing gets me (harder)",
+   "d": "Single artwork. Jae Tyler. Street Pulse, 2020.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "1320ebaebd3441a88e484c125acee182",
+   "t": "Famous",
+   "d": "Single artwork. Jae Tyler. Street Pulse, 2020.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "47a6ba60a10d4241bb70e70e94cf7c57",
+   "t": "Fruitflies",
+   "d": "Single artwork. Jae Tyler. Street Pulse, 2020.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "dfbd7ed5eb744697a1b0ea4400a5e9c3",
+   "t": "Exercise",
+   "d": "Single artwork. Jae Tyler. Street Pulse, 2020.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "248cb1cc19c44a799b7dfc2a45398dee",
+   "t": "Mr. Silla",
+   "d": "Album artwork. Mr. Silla. 12 Tónar, 2016.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "81102770927e4d329c59cefa0069fb36",
+   "t": "Vittu til",
+   "d": "Album artwork. Snorri Helgason. Húrra, 2019.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "d2df46e680bf49adb0b56054ac8be3c4",
+   "t": "Autumn Skies",
+   "d": "Album artwork. Snorri Helgason.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "84cb776a3e894aedb507629026cd0ee4",
+   "t": "Autumn Skies release show",
+   "d": "Show poster. Snorri Helgason.",
+   "kind": "poster"
+  },
+  {
+   "id": "3f8d2ba900e94acd91ccfe7cb54edc6c",
+   "t": "Chasm",
+   "d": "Single artwork. Jae Tyler.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "895abcf62bb0422fb807471af5cd8743",
+   "t": "Einsemd",
+   "d": "Single artwork. Snorri Helgason.",
+   "kind": "sleeve"
+  },
+  {
+   "id": "121ae1bbf6c241a78e330901c3bccdbb",
+   "t": "27",
+   "d": "Album artwork. Teitur Magnússon.",
+   "kind": "sleeve"
+  }
+ ],
+ "commercial": {
+  "intro": [
+   "Sigurlaug Gísladóttir and J. Tyler Ludwick have been combining their efforts since 2016, writing as a team for various ad campaigns within Iceland.",
+   "Sigurlaug has enjoyed a music career spanning over a decade and a half, starting with the formation of their own project, Mr. Silla, and also as a member of the pioneering electronic music group múm. They have performed and recorded with many acts such as Low Roar, Mice Parade, Snorri Helgason, Teitur Magnússon and many more.",
+   "Aside from having extensive classical training, J. Tyler Ludwick has been writing and producing his own music under the name Jae Tyler for the last 5 years, as well as having more than 10 years experience composing chamber music and for other small form ensembles."
+  ],
+  "films": [
+   {
+    "t": "Te & Kaffi",
+    "d": "Ad campaign for Te & Kaffi launching their new environmentally conscious packaging. Director Atli Þór Alfreðsson. Polarama production. 2021.",
+    "file": "te-og-kaffi",
+    "pic": "video/te-og-kaffi.jpg"
+   },
+   {
+    "t": "Allskonar kynlíf",
+    "d": "Theme and background music for an educational and entertainment program about sex. Director Dögg Mósesdóttir. Stöð 2. 2021.",
+    "file": "allskonar",
+    "pic": "video/allskonar.jpg"
+   },
+   {
+    "t": "Kraftur – lífið er núna",
+    "d": "Ad campaign for Kraftur, a charity organization aimed at supporting cancer patients as well as focusing on support for their family and friends. Director Atli Þór Alfreðsson. Hvíta húsið. Polarama production. 2021.",
+    "file": "kraftur",
+    "pic": "video/kraftur.jpg"
+   },
+   {
+    "t": "Beyond Compare",
+    "d": "Ad campaign for Icelandic Lamb, a cooperative of lamb producers, farmers and abattoirs in Iceland safeguarding, protecting and promoting Icelandic lamb. Director Atli Þór Alfreðsson. Íslenska auglýsingastofan/Pipar. 2020.",
+    "file": "beyond",
+    "pic": "video/beyond.jpg"
+   },
+   {
+    "t": "Skoða-Bóka-Njóta",
+    "d": "Ad campaign for Icelandair’s fall and winter destinations. Director Guðný Rós Þórhallsdóttir. Íslenska auglýsingastofan. Skot Productions. 2018.",
+    "vimeo": "320452531",
+    "pic": "video/skoda.jpg"
+   }
+  ]
+ },
+ "faces": {
+  "silla": {
+   "src": "img/face/silla.webp",
+   "tone": "#e4d4c8",
+   "size": [
+    1200,
+    1800
+   ],
+   "id": "46d27c24c3f04b119eb3a31f91b29c60",
+   "original": {
+    "src": "img/original/mr-silla-1.jpg",
+    "size": [
+     5674,
+     8510
+    ],
+    "bytes": 19415114
+   }
+  },
+  "listen": {
+   "src": "img/face/listen.webp",
+   "tone": "#f0e2d8",
+   "size": [
+    1440,
+    1800
+   ],
+   "id": "fc8082038cb64993916b07caac550ec7",
+   "original": {
+    "src": "img/original/mr-silla-2.jpg",
+    "size": [
+     5500,
+     6876
+    ],
+    "bytes": 15418304
+   }
+  },
+  "videos": {
+   "src": "img/face/videos.webp",
+   "tone": "#f6e7db",
+   "size": [
+    1302,
+    1736
+   ],
+   "id": "cdeb8b8c4d0f4a439eae7781aab9dbff",
+   "original": {
+    "src": "img/original/mr-silla-3.jpg",
+    "size": [
+     1302,
+     1736
+    ],
+    "bytes": 842431
+   }
+  },
+  "shows": {
+   "src": "img/face/shows.webp",
+   "tone": "#eeded3",
+   "size": [
+    1350,
+    1800
+   ],
+   "id": "b77f50f2938143b5af710d45f6bda051",
+   "original": {
+    "src": "img/original/mr-silla-4.jpg",
+    "size": [
+     5024,
+     6698
+    ],
+    "bytes": 15473890
+   }
+  },
+  "about": {
+   "src": "img/face/about.webp",
+   "tone": "#f1e1d7",
+   "size": [
+    1350,
+    1800
+   ],
+   "id": "c68d08cce3184ae6b9cd676d17ffb6f5",
+   "original": {
+    "src": "img/original/mr-silla-5.jpg",
+    "size": [
+     1470,
+     1960
+    ],
+    "bytes": 1234521
+   }
+  },
+  "whole": {
+   "src": "img/face/whole.webp",
+   "tone": "#ebdcd1",
+   "size": [
+    2400,
+    3600
+   ],
+   "id": "46d27c24c3f04b119eb3a31f91b29c60"
+  }
+ },
+ "size": {
+  "video/yt-JdKV_A0LHjw.jpg": [
+   1280,
+   720
+  ],
+  "img/film/underneath.jpg": [
+   1280,
+   720
+  ],
+  "video/yt-OzcSkmIte-4.jpg": [
+   1280,
+   720
+  ],
+  "img/film/butter-on-it.jpg": [
+   1280,
+   720
+  ],
+  "video/yt-sYqMLbpd-s0.jpg": [
+   1280,
+   720
+  ],
+  "img/film/look-at-the-light.jpg": [
+   1280,
+   720
+  ],
+  "video/yt-iJJUASmRfAE.jpg": [
+   1280,
+   720
+  ],
+  "70aa436eb2244f6b97c16e13610e31f5": [
+   636,
+   900
+  ],
+  "d28c550880634bb191012d082dcd3316": [
+   900,
+   675
+  ],
+  "64d092d1f2e54e1dbf4253b5321193d4": [
+   900,
+   863
+  ],
+  "046b31a5e3ff41e3a6055398be402faa": [
+   900,
+   642
+  ],
+  "a42dc4c0b2fa459e962308384fa37e08": [
+   900,
+   899
+  ],
+  "5bea3c4190c14bf6add950f891287791": [
+   900,
+   701
+  ],
+  "5833b0e564ff4166a0ca94413297db14": [
+   900,
+   667
+  ],
+  "14c6d6ba5f1245c49c47b732997832f7": [
+   900,
+   728
+  ],
+  "7f5b01a5d3b64e5ea4f9fae99de5b628": [
+   900,
+   648
+  ],
+  "397b412b7f254039bd38e3e8f668babd": [
+   900,
+   691
+  ],
+  "a5d21e7506644078b9fe23eacafd8898": [
+   900,
+   679
+  ],
+  "8ba66320c6324be3a20528dd39a7e4c1": [
+   900,
+   626
+  ],
+  "36a8a5cd336641fcb931b2beb0b3561c": [
+   900,
+   690
+  ],
+  "07ebba49abc347899470359184786a7e": [
+   900,
+   689
+  ],
+  "06dbb3cc386e49eda0b9d39d4730c98f": [
+   900,
+   806
+  ],
+  "e064847e68554d01ab3893a77ea367b5": [
+   900,
+   679
+  ],
+  "d86c5891c07a473bb5c3dc4ce4bc0d25": [
+   900,
+   672
+  ],
+  "287c0fa306e4478da2ae5411f9722f84": [
+   900,
+   862
+  ],
+  "5db82d64762c4c919981a43e54e9074a": [
+   900,
+   634
+  ],
+  "322c1d0479394edfbd48e5f85972b586": [
+   847,
+   900
+  ],
+  "d5e79bacc21d41eaac767850ed389f37": [
+   900,
+   675
+  ],
+  "4d55b1d094f149bcbc58fd057ae227c3": [
+   675,
+   900
+  ],
+  "27fa0aa763154b8189149db9ac9d6d72": [
+   900,
+   675
+  ],
+  "5ba3833cc79842baa652df4cc7971793": [
+   900,
+   675
+  ],
+  "262ebbd6f26a4fd0a9f7ba28ba578097": [
+   900,
+   601
+  ],
+  "6a7b8b0d48844ff789f69803a9504841": [
+   590,
+   900
+  ],
+  "58be109d66724ef18c5be5a297d3411b": [
+   900,
+   601
+  ],
+  "27d9127363454c1686ba0af76ab273ee": [
+   900,
+   653
+  ],
+  "708358b3bc434261a72a323be885536a": [
+   900,
+   370
+  ],
+  "75717c2c282e44e0b6f987ecb965911b": [
+   469,
+   900
+  ],
+  "458c6c5eba354c5abc3923f23aaac98f": [
+   900,
+   683
+  ],
+  "cd69a84632bd4b22a0c28d667b739d15": [
+   900,
+   681
+  ],
+  "6f038a998e47441ba409f29e9439ee92": [
+   898,
+   900
+  ],
+  "42c9222d2cca493bafb2ed9c293a0893": [
+   900,
+   601
+  ],
+  "b215c8e86da047eaacd0b122da279cf9": [
+   900,
+   420
+  ],
+  "42738c1237fe462cb4b358fea5d69d00": [
+   888,
+   900
+  ],
+  "63dce4d7b1b0417a9318279ebf45eaef": [
+   900,
+   601
+  ],
+  "22fa4528394d427c806c4f4b7b220d8d": [
+   900,
+   601
+  ],
+  "1b64f9aaf6cc4519806be685b595c629": [
+   900,
+   601
+  ],
+  "427fd4481cd94b10bbb7f9f7f3cc096b": [
+   683,
+   900
+  ],
+  "47216c0d96c54ed1901a1648371c0bfa": [
+   900,
+   795
+  ],
+  "c89051b7c30e490a98733e9101d07b2e": [
+   900,
+   601
+  ],
+  "f479b7043b564b89a1ea82a82882755d": [
+   900,
+   777
+  ],
+  "649d25b75e6744c8ba8705e9d9c6ee94": [
+   601,
+   900
+  ],
+  "7d37a172ad5644659d0f033f964a4491": [
+   601,
+   900
+  ],
+  "60ad04c7adb04640835234e6b3b4a17d": [
+   601,
+   900
+  ],
+  "9decba08f2ae4a8f894462155f72323a": [
+   900,
+   601
+  ],
+  "7dc258a8a9f142ebac4ae6b7077c8c98": [
+   900,
+   601
+  ],
+  "67bf1660b91140f5a29dbb26c0514e51": [
+   900,
+   601
+  ],
+  "340aedd7f0754ea291ea4689ca7488ef": [
+   597,
+   900
+  ],
+  "a8c8dfb0fcbc49c6ba483e50047e5260": [
+   594,
+   900
+  ],
+  "76abc90210544e0ca9733792abf8f03f": [
+   597,
+   900
+  ],
+  "89856ae3e9194e9eb96beaee3f3f2546": [
+   598,
+   900
+  ],
+  "f2e91d468f384e71a03602a0750f5323": [
+   598,
+   900
+  ],
+  "9157b01b2ebe4a85b596916edc0de3db": [
+   628,
+   900
+  ],
+  "25e09c6364914476ae1a14cb95c2cbb8": [
+   465,
+   900
+  ],
+  "a7acc1ba19d049bcb11363007c7ed3ef": [
+   455,
+   900
+  ],
+  "111b21e4431b41aeb74a66ae6d0e734d": [
+   394,
+   900
+  ],
+  "00484e26607c47f1a6b73ac2a4cfedc8": [
+   393,
+   900
+  ],
+  "f2addad5c4344900b5249ffd678a61ad": [
+   400,
+   900
+  ],
+  "c4258387e6df496fb39ec88f4f733745": [
+   393,
+   900
+  ],
+  "64b820a95c8d45ad9dc5d1efa323f5e4": [
+   393,
+   900
+  ],
+  "0f57e4798e50422597ed4ca404eadcf8": [
+   400,
+   900
+  ],
+  "755c6df1d47b49b58d1e3fe062829df8": [
+   675,
+   900
+  ],
+  "77559f84576d4ebbacbc6f62a5d36ff5": [
+   675,
+   900
+  ],
+  "5cccada767b24eeba3d86754875492af": [
+   675,
+   900
+  ],
+  "video/jae-tyler-digest.jpg": [
+   960,
+   540
+  ],
+  "video/hands-on-hands.jpg": [
+   960,
+   720
+  ],
+  "video/mr-silla-visuals.jpg": [
+   960,
+   540
+  ],
+  "video/tidni.jpg": [
+   960,
+   720
+  ],
+  "img/film/dth-bch.jpg": [
+   1280,
+   720
+  ],
+  "img/film/rome.jpg": [
+   1280,
+   720
+  ],
+  "img/film/rhodos.jpg": [
+   1280,
+   720
+  ],
+  "img/film/iwlefc.jpg": [
+   1280,
+   720
+  ],
+  "img/film/ladder.jpg": [
+   1280,
+   720
+  ],
+  "img/film/high-on-desire.jpg": [
+   1280,
+   720
+  ],
+  "img/film/fruitflies.jpg": [
+   1280,
+   720
+  ],
+  "img/film/exercise.jpg": [
+   1280,
+   720
+  ],
+  "img/film/give-in.jpg": [
+   1280,
+   720
+  ],
+  "img/film/chasm.jpg": [
+   1280,
+   720
+  ],
+  "img/film/show-and-tell.jpg": [
+   1280,
+   720
+  ],
+  "6573f73aa5374eae98c08966f0561e3f": [
+   900,
+   900
+  ],
+  "89e5a86be2e64db28d199a6d30928bc1": [
+   636,
+   900
+  ],
+  "9b2db937a6014049a51f8915a4ed2561": [
+   900,
+   900
+  ],
+  "4f50ad2c0194440bb7f0c07b3cd4dd42": [
+   850,
+   676
+  ],
+  "b794534c3a3c499ab215ff906c4c027a": [
+   900,
+   900
+  ],
+  "d4d77d2094d542569a2d2d2c0c34e4e3": [
+   900,
+   900
+  ],
+  "b180ba72441a45aa8b2a4c50d70c156d": [
+   600,
+   900
+  ],
+  "4b6c9341ed4643b38b12bbf4472e1c32": [
+   636,
+   900
+  ],
+  "7be055ffa44b4365bd4a60823f5a1ad3": [
+   900,
+   900
+  ],
+  "db0b423c733741cfba3dd67e0af69264": [
+   900,
+   900
+  ],
+  "1320ebaebd3441a88e484c125acee182": [
+   900,
+   900
+  ],
+  "47a6ba60a10d4241bb70e70e94cf7c57": [
+   900,
+   900
+  ],
+  "dfbd7ed5eb744697a1b0ea4400a5e9c3": [
+   900,
+   900
+  ],
+  "248cb1cc19c44a799b7dfc2a45398dee": [
+   900,
+   900
+  ],
+  "81102770927e4d329c59cefa0069fb36": [
+   900,
+   456
+  ],
+  "d2df46e680bf49adb0b56054ac8be3c4": [
+   607,
+   551
+  ],
+  "84cb776a3e894aedb507629026cd0ee4": [
+   636,
+   900
+  ],
+  "3f8d2ba900e94acd91ccfe7cb54edc6c": [
+   900,
+   900
+  ],
+  "895abcf62bb0422fb807471af5cd8743": [
+   900,
+   900
+  ],
+  "121ae1bbf6c241a78e330901c3bccdbb": [
+   900,
+   900
+  ],
+  "video/te-og-kaffi.jpg": [
+   960,
+   540
+  ],
+  "video/allskonar.jpg": [
+   960,
+   540
+  ],
+  "video/kraftur.jpg": [
+   960,
+   540
+  ],
+  "video/beyond.jpg": [
+   960,
+   540
+  ],
+  "video/skoda.jpg": [
+   960,
+   540
+  ],
+  "c68d08cce3184ae6b9cd676d17ffb6f5": [
+   675,
+   900
+  ],
+  "46d27c24c3f04b119eb3a31f91b29c60": [
+   600,
+   900
+  ],
+  "fc8082038cb64993916b07caac550ec7": [
+   720,
+   900
+  ],
+  "cdeb8b8c4d0f4a439eae7781aab9dbff": [
+   675,
+   900
+  ],
+  "b77f50f2938143b5af710d45f6bda051": [
+   675,
+   900
+  ],
+  "d9aebd99fd2042818c99383ab75753fb": [
+   506,
+   900
+  ],
+  "33eb158b62554732bb2869df6319922f": [
+   900,
+   600
+  ]
+ }
+}

@@ -1,0 +1,123 @@
+// Turns content.json into the pages of the site. The same code runs in the studio (in the browser) and in _source/build.mjs.
+export const NAME = 'Sigurlaug Gísladóttir';
+const NAV = [['mr-silla', 'Mr. Silla'], ['art', 'Art'], ['music-video-work', 'Music Video Work'], ['design', 'Design'], ['commercial-music', 'Commercial music'], ['about', 'About / Contact']];
+const GROUND = { '': 'sea', about: 'flat', 'mr-silla': 'flat', 'mr-silla/videos': 'silla', art: 'art', 'art/video-works': 'lines', 'music-video-work': 'lines', design: 'print', 'commercial-music': 'groove' };
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const PLACE = { sleeve: 'Album and single artwork', poster: 'Posters' };
+export const h = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+export const link = u => /^(https?:|mailto:)/i.test(u || '') ? u : u ? 'https://' + String(u).replace(/^[a-z]+:\/*/i, '') : '';
+export const day = d => `${+d.slice(8)} ${MONTHS[d.slice(5, 7) - 1]}`;
+export const thumb = i => `img/t/${i.split('/').pop().split('.')[0]}.jpg`;
+export const card = i => `img/share/${i.split('/').pop().split('.')[0].replace(/-900$/, '')}.jpg`;
+export const shown = { film: x => !!(x.pic && (x.yt || x.vimeo || x.file)), work: x => !!x.id, show: x => /^\d{4}-\d\d-\d\d$/.test(x.date || '') && !!x.city, exhibition: e => !!e.name && e.works.some(shown.work) };
+
+/** returns { path: { html, title } }. edit: marks every text and work, so the studio knows what was clicked */
+export function render(C, { edit = false, address = 'https://www.making-records.com/', hidden = true, today = '' } = {}) {
+  const pages = {}, size = C.size;
+  const T = (k, s) => edit ? `<span data-k="${k}">${h(s)}</span>` : h(s);
+  const at = k => edit ? ` data-item="${k}"` : '';
+  const live = (list, k, ok) => list.map((x, i) => ({ ...x, k: `${k}.${i}` })).filter(ok);
+  const EX = live(C.exhibitions, 'exhibitions', shown.exhibition).map(e => ({ ...e, works: live(e.works, e.k + '.works', shown.work), title: `${e.name} ${e.year}`.trim() }));
+  const VI = live(C.videos, 'videos', shown.film), SO = live(C.songs, 'songs', shown.film), VW = live(C.visuals, 'visuals', shown.film), CO = live(C.commercial.films, 'commercial.films', shown.film), DE = live(C.design, 'design', shown.work);
+  const SUBS = {
+    'mr-silla': [['listen/', 'Listen + Shop'], ['videos/', 'Videos'], ['shows/', 'Tour'], ['photos/', 'Photos']],
+    art: [...EX.map(e => [e.slug + '/', e.title]), ...(VW.length ? [['video-works/', 'Video works']] : [])],
+    'music-video-work': VI.map(v => [v.slug + '/', `${v.t}, ${v.by}`]), design: [['artwork/', PLACE.sleeve], ['posters/', PLACE.poster]], 'commercial-music': CO.map((c, n) => [`#w${n + 1}`, c.t]) };
+  const src = (r, w) => w.file ? `data-film="${r}video/${w.file}.mp4"` : w.vimeo ? `data-embed="https://player.vimeo.com/video/${h(w.vimeo)}?autoplay=1&amp;dnt=1"` : `data-embed="https://www.youtube-nocookie.com/embed/${h(w.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1"`;
+  const big = (r, i) => i.includes('/') ? r + i : `${r}img/${i}-1800.jpg`, small = (r, i) => i.includes('/') ? r + i : `${r}img/${i}-900.jpg`;
+  const face = (r, k, alt = NAME) => { const f = C.faces[k]; return `<img class="w face ${k === 'whole' || f.whole ? 'whole' : h(k)}" data-tone="${f.tone}" data-src="${r}${f.src}" width="${f.size[0]}" height="${f.size[1]}" alt="${h(alt)}"${at('face:' + k)}>`; };
+  const head = (title, sub = '') => `<div class="head${NAV.some(n => n[1] === title) ? ' same' : ''}"><h1>${h(title)}</h1>${sub ? `<p>${h(sub)}</p>` : ''}</div>`;
+  const img = (r, i, alt = '') => `<img class="w" data-src="${big(r, i)}" alt="${h(alt)}">`;
+  /* films side by side as narrow openings; one opens at a time */
+  const slits = (r, works, title, { sub = '', under = '' } = {}) => {
+    let o = head(title, sub) + `<section class="slits${under ? ' short' : ''} closed low${works.length > 9 ? ' lots' : ''}" style="--n:${works.length}${works.length < 9 ? ';--part:.74' : ''}">`;
+    works.forEach((w, n) => {
+      const [x, y] = size[w.pic] || [1280, 720];
+      o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `${T(w.k + '.d', w.d)}<br>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div>';
+    });
+    return o + '</section>' + (under ? `<section class="under">${under}</section>` : '');
+  };
+  /* works one at a time, with the strip below */
+  const stage = (r, works, title = '', sub = '', subk = '') => {
+    let o = subk && edit ? head(title, ' ').replace('<p> </p>', `<p>${T(subk, sub)}</p>`) : head(title, sub);
+    works.forEach((w, n) => {
+      const t = w.t || '', box = works.length > 1 ? `<button class="box next" aria-label="Next work">${img(r, w.id, t)}</button>` : `<div class="box">${img(r, w.id, t)}</div>`;
+      o += `<section class="work" id="w${n + 1}"${at(w.k)}><figure>${box}<figcaption>${t === title ? '' : T(w.k + '.t', t)}${w.d ? `<br>${T(w.k + '.d', w.d)}` : ''}</figcaption></figure></section>`;
+    });
+    if (works.length > 1) o += '<nav class="strip" aria-label="Works on this page">' + works.map((w, n) => { const [x, y] = size[w.id] || [96, 96]; return `<a href="#w${n + 1}" aria-label="${h(w.t)}"><img src="${r}${thumb(w.id)}" alt="" width="${Math.max(1, Math.round(x * 96 / y))}" height="96"></a>`; }).join('') + '</nav>';
+    return o;
+  };
+  const menu = (r, path) => {
+    const cur = path.split('/')[0]; let o = '';
+    for (const [s, n] of NAV) {
+      let subs = '';
+      if (SUBS[s]?.length) subs = `<button class="more" aria-expanded="false" aria-label="${h(n)}, sub pages"></button><ul${SUBS[s].length > 9 ? ' class="many"' : ''}>` + SUBS[s].map(([u, t], i) => `<li style="--i:${i}"><a href="${r}${s}/${u}"${path === `${s}/${u}`.replace(/\/$/, '') ? ' class="now" aria-current="page"' : ''}>${h(t)}</a></li>`).join('') + '</ul>';
+      o += `<li><a href="${r}${s}/"${s === cur ? ' class="now"' : ''}${s === path ? ' aria-current="page"' : ''}>${n}</a>${subs}</li>`;
+    }
+    return `<nav id="menu" aria-label="Main"><button class="burger" aria-expanded="false">Menu</button><ul class="m">${o}</ul></nav>`;
+  };
+  function page(path, title, main, { cls = 'stage', desc = '', image = 'video/sea.jpg', ground = '', portrait = '' } = {}) {
+    const r = path ? '../'.repeat(path.split('/').length) : '', t = title ? `${title} – ${NAME}` : NAME, tone = portrait && C.faces[portrait] ? C.faces[portrait].tone : '';
+    const bg = ground || GROUND[path] || GROUND[path.split('/')[0]]; desc ||= 'Sigurlaug Gísladóttir is an Icelandic artist, musician and video director.';
+    let nm = `<a class="name" href="${r || './'}">Sigurlaug<br> Gísladóttir</a>`; if (!path) nm = `<h1>${nm}</h1>`;
+    pages[path] = { title: title || 'Front page', image, html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${h(t)}</title><meta name="description" content="${h(desc)}">${hidden ? '<meta name="robots" content="noindex">' : ''}
+<meta property="og:title" content="${h(t)}"><meta property="og:description" content="${h(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${NAME}"><meta property="og:url" content="${address}${path ? path + '/' : ''}"><meta property="og:image" content="${address}${card(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="96x96" href="${r}img/icon-snek.png"><link rel="apple-touch-icon" href="${r}img/icon-touch.png"><link rel="preload" href="${r}fonts/work.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${r}assets/site.css"><script src="${r}assets/grounds.js" defer></script><script src="${r}assets/site.js" defer></script></head>
+<body class="${cls}" data-bg="${bg}"${tone ? ` data-tone="${tone}" style="--paper:${tone}"` : ''}><a class="skip" href="#main">Skip to content</a>
+<div id="sea" aria-hidden="true"><video muted loop playsinline autoplay poster="${r}video/sea.jpg" data-big="${r}video/sea.mp4" data-small="${r}video/sea-small.mp4"></video><canvas></canvas></div>
+<header class="corner">${nm}${menu(r, path)}</header>
+<main id="main" tabindex="-1">${main(r)}</main>
+</body></html>` };
+  }
+  const og = i => i ? `img/${i}-900.jpg` : undefined, og2 = k => og(C.faces[k]?.id), out = 'target="_blank" rel="noopener"';
+  const mail = u => `<a href="mailto:${h(u)}">${h(u)}</a>`, links = (list, k) => list.filter(l => l.u && l.t).map((l, i) => `<a href="${h(link(l.u))}" ${out}>${T(`${k}.${list.indexOf(l)}.t`, l.t)}</a>`).join('<br>');
+
+  page('', '', () => '', { cls: 'home' });
+  const A = C.about;
+  page('about', 'About / Contact', r => `<section class="flow pair"><div><h1 hidden>About / Contact</h1>${A.text.map((p, i) => p || edit ? `<p>${T('about.text.' + i, p)}</p>` : '').join('')}<p>${A.mails.map(mail).join('<br>')}</p>${A.booking ? `<p>Booking: ${mail(A.booking)}</p>` : ''}<p>${links(A.links, 'about.links')}</p></div></section>${face(r, A.face)}`, { cls: 'mixed', desc: A.text[0], image: og2(A.face), portrait: A.face });
+
+  page('mr-silla', 'Mr. Silla', r => head('Mr. Silla') + face(r, C.silla.face, 'Mr. Silla') + '<nav class="onward" aria-label="Mr. Silla">' + SUBS['mr-silla'].map(([u, t]) => `<a href="${u}">${h(t)}</a>`).join('') + '</nav>', { cls: 'mixed', desc: 'Mr. Silla: listen, watch and shop.', image: og2(C.silla.face), portrait: C.silla.face });
+  const spotify = u => (/open\.spotify\.com\/(?:intl-\w+\/)?(?:embed\/)?((?:album|playlist|track|artist)\/\w+)/.exec(u) || [])[1];
+  page('mr-silla/listen', 'Listen + Shop, Mr. Silla', r => `<section class="flow"><h1 hidden>Listen + Shop</h1><div class="albums">${C.listen.players.filter(p => spotify(p.u)).map(p => `<iframe title="${h(p.t)} on Spotify" loading="lazy" src="https://open.spotify.com/embed/${spotify(p.u)}" allow="encrypted-media; fullscreen"></iframe>`).join('')}</div>
+<p>${links(C.listen.links, 'listen.links')}</p></section>${face(r, C.listen.face)}`, { cls: 'mixed', desc: 'Listen to Mr. Silla.', image: og2(C.listen.face), portrait: C.listen.face });
+  page('mr-silla/videos', 'Videos, Mr. Silla', r => slits(r, SO, 'Videos', { sub: 'Mr. Silla' }), { cls: 'mixed', desc: 'Videos by Mr. Silla.', image: og2('videos') });
+  /* every show is written down once; the browser moves a show to the past when its day is over (assets/site.js) */
+  page('mr-silla/shows', 'Tour, Mr. Silla', r => {
+    const now = today || new Date().toLocaleDateString('sv'), all = live(C.tour.shows, 'tour.shows', shown.show).sort((a, b) => a.date < b.date ? -1 : 1), next = all.filter(s => s.date >= now), past = all.filter(s => s.date < now).reverse();
+    const rows = list => { let y = ''; return list.map(s => { const n = s.date.slice(0, 4), b = n === y ? '' : n; y = n; return `<li${at(s.k)}><b>${b}</b><time datetime="${s.date}">${day(s.date)}</time><span>${T(s.k + '.city', s.city)}</span><span>${T(s.k + '.venue', s.venue)}${s.note ? `<i>${T(s.k + '.note', s.note)}</i>` : ''}${s.tickets ? `<a href="${h(link(s.tickets))}" ${out}>Tickets</a>` : ''}</span></li>`; }).join(''); };
+    return `<section class="flow tour"><h1 hidden>Tour</h1><div class="none"${next.length ? ' hidden' : ''}>${C.tour.quiet.map((p, i) => `<p>${T('tour.quiet.' + i, p)}</p>`).join('')}</div><ul class="dates next">${rows(next)}</ul><p>booking: ${mail(A.booking)}</p></section>${face(r, C.tour.face)}<section class="gone"><h2>Past shows</h2><ul class="dates past">${rows(past)}</ul></section>`;
+  }, { cls: 'mixed', desc: 'Mr. Silla live: coming and past shows.', image: og2(C.tour.face), portrait: C.tour.face });
+  const PH = C.photos.filter(k => C.faces[k]?.original);
+  page('mr-silla/photos', 'Photos, Mr. Silla', r => head('Photos', 'Mr. Silla') + PH.map((k, n) => {
+    const o = C.faces[k].original, mb = o.bytes / 1e6, get = `href="${r}${o.src}" download="Mr-Silla-${n + 1}.jpg"`;
+    return `<section class="work" id="w${n + 1}"${at('face:' + k)}><figure><a class="take" ${get} aria-label="Download photo ${n + 1} in full size">${face(r, k)}</a><figcaption><a class="take" ${get}>Download original</a><br><span>${o.size[0]} × ${o.size[1]} px, ${mb.toFixed(mb >= 2 ? 0 : 1)} MB</span></figcaption></figure></section>`;
+  }).join('') + '<nav class="strip" aria-label="Photos">' + PH.map((k, n) => { const i = C.faces[k].id, [x, y] = size[i]; return `<a href="#w${n + 1}" aria-label="Photo ${n + 1}"><img src="${r}${thumb(i)}" alt="" width="${Math.max(1, Math.round(x * 96 / y))}" height="96"></a>`; }).join('') + '</nav>', { desc: 'Photos of Mr. Silla.', image: og2(PH[0]), portrait: PH[0] });
+
+  /* the Art page is a wall: one large work from each exhibition */
+  page('art', 'Art', r => {
+    const hang = (u, t, d, ims, first, k) => {
+      const n = Math.max(0, ims.findIndex(i => i[0] === first)), i = ims[n][0], [x, y] = size[i];
+      return [y / x, `<figure class="hang" style="--a:${(x / y).toFixed(4)}"${at(k)}><a class="leaf" href="${u}/" aria-label="${h(t)}"><img src="${big(r, i)}" alt="" width="${x}" height="${y}"></a><div class="scrub" role="slider" tabindex="0" aria-label="Works in ${h(t)}" aria-valuemin="1" aria-valuemax="${ims.length}" aria-valuenow="${n + 1}" data-first="${n}" data-leaves="${ims.map(q => small(r, q[0])).join('|')}" data-names="${ims.map(q => h(q[1])).join('|')}">${ims.map((_, q) => q === n ? '<i class="on"></i>' : '<i></i>').join('')}</div><figcaption><a href="${u}/">${h(t)}</a><span class="which" aria-hidden="true"></span><br><span class="where">${h(d)}</span></figcaption></figure>`];
+    };
+    const plain = t => /^(Installation view|Exhibition poster)$/.test(t) ? '' : t || '';
+    const figs = EX.map(e => hang(e.slug, e.title, e.place, e.works.map(w => [w.id, plain(w.t)]), e.wall, e.k)); if (VW.length) figs.push(hang('video-works', 'Video works', '', VW.map(v => [v.pic, v.t]), C.visualsWall, 'visuals'));
+    // two columns that end on the same line: their widths follow from the shapes of the works. each new work goes where there is most room
+    let half = Math.ceil(figs.length / 2), sum = l => l.reduce((a, f) => a + f[0], 0) || 1; const a = figs.slice(0, half), b = figs.slice(half), L = sum(a), q = L / sum(b);
+    return head('Art') + `<section class="wall" style="--l:${L.toFixed(4)};--q:${q.toFixed(4)}${a.length > 2 ? `;--more:${a.length - 2}` : ''}"><div>${a.map(f => f[1]).join('')}</div><div>${b.map(f => f[1]).join('')}</div></section>`;
+  }, { cls: 'mixed', desc: 'Exhibitions and video works by Sigurlaug Gísladóttir.', image: og((EX[2] || EX[0])?.cover) });
+  for (const e of EX) page('art/' + e.slug, e.title, r => stage(r, e.works, e.title, e.place, e.k + '.place'), { desc: e.place, image: og(e.cover || e.works[0].id), ground: e.ground || 'art' });
+  if (VW.length) page('art/video-works', 'Video works', r => slits(r, VW, 'Video works'), { cls: 'mixed', desc: 'Video works by Sigurlaug Gísladóttir.', image: VW.at(-1).pic });
+
+  page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work'), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'ladder') || VI[0])?.pic });
+  VI.forEach((v, n) => {
+    const x = VI[(n + 1) % VI.length], cr = v.cr.filter(Boolean);
+    page('music-video-work/' + v.slug, `${v.t}, ${v.by}`, r => `<section class="flow"${at(v.k)}><div class="film"><button ${src(r, v)} aria-label="Play ${h(v.t)}">${img(r, v.pic, v.t)}</button></div><h1>${T(v.k + '.t', v.t)}. ${T(v.k + '.by', v.by)}${v.year ? `, ${T(v.k + '.year', v.year)}` : ''}</h1><p><button class="play">Play</button></p>${v.note ? `<p>${T(v.k + '.note', v.note)}</p>` : ''}<p>${v.cr.map((c, i) => c ? T(`${v.k}.cr.${i}`, c) : '').filter(Boolean).join('<br>')}</p>${v.quote ? `<p>“${T(v.k + '.quote', v.quote)}”<br>${T(v.k + '.quoteBy', v.quoteBy)}</p>` : ''}<p>Next: <a href="../${x.slug}/">${h(x.t)}, ${h(x.by)}</a></p></section>`, { cls: 'mixed', desc: `${v.t} by ${v.by}.${cr[0] ? ` ${cr[0]}.` : ''}`, image: v.pic });
+  });
+
+  for (const [u, t, ws] of [['design', 'Design', DE], ['design/artwork', PLACE.sleeve, DE.filter(d => d.kind !== 'poster')], ['design/posters', PLACE.poster, DE.filter(d => d.kind === 'poster')]]) page(u, t, r => stage(r, ws, t), { desc: t + ' by Sigurlaug Gísladóttir.', image: og((ws[1] || ws[0])?.id) });
+  page('commercial-music', 'Commercial music', r => slits(r, CO, 'Commercial music', { under: C.commercial.intro.map((p, i) => `<p>${T('commercial.intro.' + i, p)}</p>`).join('') }), { cls: 'mixed', desc: C.commercial.intro[0], image: CO[0]?.pic });
+  return pages;
+}
