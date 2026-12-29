@@ -47,10 +47,10 @@ function texture(src) {
 /** a picture for the ground: small and soft, so that the water and the dots can carry it */
 function pane(img) {
   const c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight)); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0, c.width, c.height);
-  // full range for the print: the darkest parts black, the lightest white, and the middle where the eye wants it
-  const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Uint32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
-  const level = f => { let s = 0; for (let i = 0; i < 256; i++) { s += bins[i]; if (s >= n * f) return i; } return 255; }, lo = level(.03), hi = Math.max(lo + 30, level(.97)), mid = Math.min(.8, Math.max(.2, (level(.5) - lo) / (hi - lo))), g = Math.min(1.5, Math.max(.6, Math.log(.46) / Math.log(mid)));
-  const curve = Array.from({ length: 256 }, (_, i) => { const x = Math.pow(Math.min(1, Math.max(0, (i - lo) / (hi - lo))), g); return 255 * (x * .68 + x * x * (3 - 2 * x) * .32); }); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
+  // every picture gets the same middle tone and the same soft range: dark ones come up, light ones go down
+  const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Float32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
+  let sum = 0; const below = Array.from(bins, x => (sum += x) / n - x / n / 2), level = f => below.findIndex(x => x >= f), lo = Math.max(0, level(.02)), hi = Math.max(lo + 30, level(.98) < 0 ? 255 : level(.98)), raw = below.map((x, i) => .5 * x + .5 * Math.min(1, Math.max(0, (i - lo) / (hi - lo)))), mean = raw.reduce((p, x, i) => p + x * bins[i], 0) / n;
+  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78))); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
   const x = texture(c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return x;
 }
 if (gl) try {
@@ -230,7 +230,7 @@ function panes(row, k = -1, plays = false) {
   });
   row.style.setProperty('--pw', pw.toFixed(1) + 'px'); row.style.height = Math.max(sum, y - gap).toFixed(1) + 'px';
 }
-const hang = () => { $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, !!$('.screen', row)); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); stroll(f); void f.offsetWidth; f.classList.remove('set'); }); };
+const hang = () => { $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, !!$('.screen', row)); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); f.on = null; stroll(f, true); void f.offsetWidth; f.classList.remove('set'); }); };
 addEventListener('resize', () => hang());
 let wait;
 function widen(x) {
@@ -242,17 +242,18 @@ let over = null, mx = -1, my = -1, mt = 0;
 const writing = () => !!document.activeElement?.isContentEditable; // in the studio a text is being written
 const which = t => t.closest?.('.slit') || null;
 addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; const fast = Math.hypot(e.clientX - mx, e.clientY - my) / Math.max(1, e.timeStamp - mt) > .45; mx = e.clientX; my = e.clientY; mt = e.timeStamp;
+  if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; const fast = Math.hypot(e.clientX - mx, e.clientY - my) / Math.max(1, e.timeStamp - mt) > 1.6; mx = e.clientX; my = e.clientY; mt = e.timeStamp;
   const x = which(e.target); if (x !== over || fast) { clearTimeout(wait); wait = 0; } over = x; // a hand on its way to somewhere else changes nothing
-  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 90);
+  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 28);
 }, { passive: true });
 addEventListener('focusin', e => { if (opens() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
 // some rows close again when the hand has left (never while a film plays)
 let shut;
+const leave = f => { if (!f.isConnected || $('video,iframe', f) || writing()) return; clearTimeout(wait); wait = 0; $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); panes(f); over = null; };
 addEventListener('pointerover', e => {
-  const f = $('.slits.closed.live'); if (e.pointerType !== 'mouse' || !opens() || !f) return; clearTimeout(shut);
-  if (!f.contains(e.target)) shut = setTimeout(() => { if ($('video,iframe', f) || writing()) return; $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); panes(f); over = null; }, 600);
+  const f = $('.slits.closed.live'); if (e.pointerType !== 'mouse' || !opens() || !f) return; clearTimeout(shut); if (!f.contains(e.target)) shut = setTimeout(leave, 70, f);
 });
+document.documentElement.addEventListener('pointerleave', () => { const f = $('.slits.closed.live'); if (f && opens()) { clearTimeout(shut); shut = setTimeout(leave, 70, f); } });
 
 /* ---------- the wall: the strip below a picture leafs through that exhibition; the picture keeps the work one stopped at ---------- */
 const leafing = new WeakMap();
@@ -272,32 +273,25 @@ addEventListener('pointermove', e => { const b = scrubbing || (e.pointerType ===
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { scrubbing = null; });
 addEventListener('keydown', e => { const b = e.target.closest?.('.scrub'), d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (b && d) { e.preventDefault(); leaf(b, +b.getAttribute('aria-valuenow') - 1 + d); } });
 
-/* ---------- art: every exhibition is a wall with all its works on it, whole. one is always near; a hand on another brings that one near instead ---------- */
-const opens2 = () => wide();
-function stroll(f, to, hand) {
-  const way = $('.way', f), all = $$('.stand', way), W = way.clientWidth; if (!wide() || !W || !all.length) return; const gap = 10, a = all.map(x => parseFloat(x.style.getPropertyValue('--a'))), sum = l => l.reduce((p, q) => p + q, 0);
-  const B = Math.max(400, Math.min(innerHeight * .74, 660)), R = Math.max(1, Math.round(Math.sqrt(sum(a) * B * .62 / W) - .2)), rows = []; let i = 0, left = sum(a);
-  for (let r = 0; r < R; r++) { const l = [], goal = left / (R - r); let s = 0; while (i < a.length && (r === R - 1 || !l.length || s + a[i] / 2 < goal)) { l.push(i); s += a[i++]; } left -= s; rows.push(l); }
-  const rest = rows.map(l => Math.min((W - gap * (l.length - 1)) / sum(l.map(j => a[j])), B * .42)), near = to || $('.near-by', way) || all[+way.dataset.first] || all[0], k = all.indexOf(near), home = rows.findIndex(l => l.includes(k)); way.style.height = B + 'px'; let y = 0;
-  rows.forEach((l, r) => {
-    const tall = r === home ? B - sum(rest.filter((_, q) => q !== home)) - gap * (R - 1) : rest[r]; let x = 0;
-    if (r !== home) l.forEach(j => { put(j, x, y, a[j] * tall, tall); x += a[j] * tall + gap; });
-    else {
-      const most = W * (l.length > 5 && a[k] < 1.7 ? .46 : .62), wideOf = j => Math.min(a[j] * tall, most), widest = Math.max(...l.map(wideOf)), others = l.length > 1 ? Math.min(rest[r], Math.min(...l.map(j => (W - widest - gap * (l.length + 1)) / (sum(l.map(q => a[q])) - a[j])))) : 0, w = wideOf(k), h = w / a[k];
-      const before = sum(l.filter(j => j < k).map(j => a[j] * others + gap)), after = sum(l.filter(j => j > k).map(j => a[j] * others + gap)), room = W - before - after; let nx = before + (l[0] === k ? 0 : (room - w) / 2); if (hand) { const hx = hand[0] - way.getBoundingClientRect().left; nx = Math.max(before, Math.min(before + room - w, Math.max(hx - w + 16, Math.min(hx - 16, nx)))); }
-      l.forEach(j => { if (j === k) { put(j, nx, y + (tall - h) / 2, w, h); x = W - after + gap; return; } put(j, x, y + (tall - others) / 2, a[j] * others, others); x += a[j] * others + gap; });
-    }
-    y += tall + gap;
-  });
-  function put(j, x, y, w, h) { const s = all[j].style; s.width = w.toFixed(1) + 'px'; s.height = h.toFixed(1) + 'px'; s.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
-  all.forEach(x => x.classList.toggle('near-by', x === near)); $('.which', f).textContent = `${k + 1}/${all.length}${near.dataset.t ? '  ' + near.dataset.t : ''}`; const img = $('img', near); if (img.loading === 'lazy') img.loading = 'eager';
+/* ---------- art: every exhibition is one long wall of large works. the dots below it, one for each work, carry the wall along under the hand ---------- */
+const mids = way => $$('.stand', way).map(x => x.offsetLeft + x.offsetWidth / 2 - way.clientWidth / 2);
+/** the dots swell around the place where one stands, and the title of the work nearest to it is told */
+function stroll(f, start) {
+  const way = $('.way', f), l = $$('.stand', way), m = mids(way); if (!l.length || !way.clientWidth) return;
+  if (start && !f.dataset.begun) { f.dataset.begun = 1; if (wide()) way.scrollLeft = m[+way.dataset.first] || 0; }
+  const x = way.scrollLeft, end = way.scrollWidth - way.clientWidth; let p = 0; const c = m.map(v => Math.min(end, Math.max(0, v)));
+  if (f.on != null) p = f.on; else { while (p < c.length - 1 && c[p + 1] <= x) p++; if (p < c.length - 1 && c[p + 1] > c[p]) p += Math.max(0, (x - c[p]) / (c[p + 1] - c[p])); if (x <= 0) p = f.last != null && c[Math.round(f.last)] <= 0 ? f.last : 0; }
+  f.last = p; $$('.dots i', f).forEach((d, i) => d.style.setProperty('--s', (1 + 1.7 * Math.exp(-(i - p) * (i - p) / 1.3)).toFixed(2)));
+  const k = Math.round(p); $('.which', f).textContent = `${k + 1}/${l.length}${l[k].dataset.t ? '  ' + l[k].dataset.t : ''}`; l.slice(Math.max(0, k - 2), k + 4).forEach(q => { const i = $('img', q); if (i.loading === 'lazy') i.loading = 'eager'; });
 }
-let strollWait, strollTo = null, sx = 0, sy = 0, st = 0;
-addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || !opens2()) return; const x = e.target.closest?.('.stand') || null, fast = Math.hypot(e.clientX - sx, e.clientY - sy) / Math.max(1, e.timeStamp - st) > .6; sx = e.clientX; sy = e.clientY; st = e.timeStamp;
-  if (x !== strollTo || fast) { clearTimeout(strollWait); strollWait = 0; } strollTo = x; if (x && !strollWait && !x.matches('.near-by')) strollWait = setTimeout(() => { strollWait = 0; if (x.isConnected) stroll(x.closest('.walk'), x, [sx, sy]); }, 80);
-}, { passive: true });
-addEventListener('focusin', e => { const x = e.target.closest?.('.stand'); if (x && opens2() && e.target.matches(':focus-visible')) stroll(x.closest('.walk'), x); });
+function carry(f, clientX) {
+  const row = $('.dots', f), way = $('.way', f), r = row.getBoundingClientRect(), m = mids(way), end = way.scrollWidth - way.clientWidth, p = Math.min(m.length - 1, Math.max(0, (clientX - r.left) / r.width * m.length - .5)), i = Math.floor(p), to = m[i] + ((m[i + 1] ?? m[i]) - m[i]) * (p - i);
+  f.on = p; f.walkTo = Math.min(end, Math.max(0, to)); if (still) { way.scrollLeft = f.walkTo; stroll(f); return; } if (f.going) return; f.going = true; let x = way.scrollLeft, t0 = performance.now();
+  const step = t => { if (!f.isConnected || f.walkTo == null) { f.going = false; return; } x += (f.walkTo - x) * (1 - Math.exp(-Math.min(60, t - t0) / 130)); t0 = t; way.scrollLeft = x; stroll(f); if (Math.abs(f.walkTo - x) > .5) requestAnimationFrame(step); else f.going = false; }; requestAnimationFrame(step);
+}
+for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { const d = e.target.closest?.('.dots'); if (d && (e.pointerType === 'mouse' || ev === 'pointerdown' || e.buttons)) carry(d.closest('.walk'), e.clientX); }, { passive: true });
+for (const ev of ['wheel', 'touchstart']) addEventListener(ev, e => { const f = e.target.closest?.('.way')?.closest('.walk'); if (f) { f.walkTo = null; f.on = null; } }, { passive: true });
+addEventListener('scroll', e => { if (e.target.matches?.('.way')) { const f = e.target.closest('.walk'); if (!f.going) { f.on = null; stroll(f); } } }, true);
 
 /* ---------- all works at once: a click brings one near, another click puts it back ---------- */
 function near(f) {
@@ -341,7 +335,6 @@ function start(b) {
 addEventListener('click', e => {
   const b = e.target.closest('button'), a = e.target.closest('a'), x = which(e.target);
   if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x); return; }
-  const stand = e.target.closest('.stand'); if (stand && opens2() && !stand.matches('.near-by')) { e.preventDefault(); stroll(stand.closest('.walk'), stand, [e.clientX, e.clientY]); return; }
   if (b) {
     if (b.matches('.next')) jump(shown + 1);
     else if (b.matches('.nearer')) near(b.closest('figure'));

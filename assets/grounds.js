@@ -13,7 +13,7 @@ vec2 lay(vec2 p,float a){vec2 b=vec2(R.x*.80,R.y);vec2 c=vec2((p.x-R.x*.20)/b.x,
 vec4 pic(vec2 p){float s=pk.x+pk.y;if(s<.004||R.x<821.)return vec4(0.);vec3 c=(texture2D(pA,lay(p,pk.z)).rgb*pk.x+texture2D(pB,lay(p,pk.w)).rgb*pk.y)/s;return vec4(c,min(1.,s)*smoothstep(lx-R.x*.05,lx+R.x*.2,p.x));}
 // that picture, printed: one fine screen for every page. light=0. ink in the darks, light=1. paper in the lights. the dots grow until they touch, so white is white and black is black
 float pdot(vec2 p,float light){const float z=6.;mat2 m=mat2(.927,.375,-.375,.927);vec2 g=m*p/z,id=floor(g)+.5,o=mat2(.927,-.375,.375,.927)*(id*z);vec4 k=pic(o);if(k.a<.004)return 0.;
- float l=L(k.rgb),t=mix(1.-l,l,light),r=.74*sqrt(clamp(t,0.,1.))*k.a;return smoothstep(.8/z,-.8/z,length(g-id)-r)*smoothstep(.03,.12,r);}
+ float l=L(k.rgb),w=smoothstep(lv.x,lv.y,L(texture2D(v,at(o)).rgb))-.5,t=light>.5?l:1.-l-w*.42,r=.74*sqrt(clamp(t,0.,1.))*k.a;return smoothstep(.8/z,-.8/z,length(g-id)-r)*smoothstep(.03,.12,r);}
 `;
 /* p is the place in page pixels from the top left, q the same measured in page heights from the middle */
 const GROUND_MAIN = `void main(){vec2 p=vec2(u.x,1.-u.y)*R;vec2 q=(p-R*.5)/R.y;gl_FragColor=vec4(ground(p,q),1.);}`;
@@ -25,7 +25,7 @@ float still(float x){return R.x>820.?mix(.24,1.,smoothstep(190.,860.,x)):.55;}
 float dots(vec2 p,float z,vec2 a,float big,float w){vec2 g=mat2(a.x,a.y,-a.y,a.x)*p/z,id=floor(g)+.5,o=mat2(a.x,-a.y,a.y,a.x)*(id*z);
  return smoothstep(.75/z,-.75/z,length(g-id)-mix(big,.04,sea(o))*w);}
 `;
-const INKED = `vec3 ground(vec2 p,vec2 q){vec3 paper=PAPER+(n(p*.7)-.5)*.016;float a=pic(p).a;vec3 c=mix(paper,INK,mark(p,q)*.5*S*(1.-smoothstep(0.,.7,a)));return a<.004?c:mix(c,INK*vec3(.62),pdot(p,0.));}`;
+const INKED = `vec3 ground(vec2 p,vec2 q){vec3 paper=PAPER+(n(p*.7)-.5)*.016;float a=pic(p).a;vec3 c=mix(paper,INK,mark(p,q)*.5*S*(1.-smoothstep(0.,.7,a)));return a<.004?c:mix(c,INK*vec3(.82),pdot(p,0.)*.78);}`;
 const print = (paper, ink, mark) => ({ scale: 1, light: 1, shadow: .22, paper: paper.split(',').map(Number), ink: ink.split(',').map(Number), code: 'uniform vec3 PAPER,INK;' + PRINT + mark + INKED });
 /* other ways to print, for all pages at once (chosen in the studio, under Design). the colours still come from the page */
 const screen = mark => ({ scale: 1, light: 1, shadow: .22, code: 'uniform vec3 PAPER,INK;' + PRINT + mark + INKED });
@@ -43,12 +43,12 @@ sea: { scale: 1, light: 0, code: `uniform vec3 dr[6];uniform float calm,deep,own
 vec3 ground(vec2 p,vec2 q){vec2 o=vec2(0.);for(int i=0;i<6;i++){float a=T-dr[i].z;if(a>0.&&a<3.5){vec2 d=p-dr[i].xy;float l=length(d)+.001,k=(l-a*170.)/(26.+a*14.);o+=d/l*sin(k*2.4)*exp(-k*k*.45)*exp(-a*1.25)*9.;}}
  // drawn a little larger, so the picture can sit further to the left
  float z=max(R.x/vs.x,R.y/vs.y)*mix(1.14,1.,own),dx=min((vs.x*z-R.x)*.5,R.x*.09)*(1.-own);vec3 c=texture2D(v,(p+o-R*.5+vec2(dx,0.))/(vs*z)+.5).rgb;c=mix(c,c*c*(3.-2.*c),.35);float g=max(calm*smoothstep(760.,330.,p.x),.8*smoothstep(300.,170.,p.x)*smoothstep(440.,320.,p.y));float hi=max(L(c)-.40,0.);c=mix(c,c*(1.-hi*.8/max(L(c),.01)),g);vec2 e=p/vec2(420.,330.);c*=1.-.16*dot(q,q)-.12*exp(-dot(e,e));
- c*=mix(1.,.5,deep);float a=pic(p).a; // the menu's picture is printed on the water in light dots; the water goes dark and calm beneath it
- if(a>.004){c=mix(c,c*min(1.,.20/max(L(c),.01)),smoothstep(0.,.8,a));c=mix(c,vec3(.955,.95,.93),pdot(p,1.)*.94);}
+ c*=mix(1.,.5,deep);float a=pic(p).a; // the menu's picture is printed on the water in thin light dots, and the water goes on moving through them
+ if(a>.004){c=mix(c,c*.74,smoothstep(0.,.8,a));c=mix(c,vec3(.93,.94,.93),pdot(p,1.)*.5);}
  return c;}` },
 /* portraits: nothing but the colour of the studio wall. while the menu is open and the portrait is away, the sea comes in from the far right (on a phone from below) */
 flat: { scale: 1, light: 1, shadow: 0, code: PRINT + `uniform vec3 tone;uniform float calm;
-vec3 ground(vec2 p,vec2 q){if(calm<.004&&pk.x<.004)return tone;float f=R.x>820.?smoothstep(.40,.98,p.x/R.x):.8*smoothstep(.62,1.05,p.y/R.y);float a=pic(p).a;return mix(mix(tone,vec3(.52,.20,.36),dots(p,8.,vec2(.927,.375),.42,f)*.5*calm*(1.-smoothstep(0.,.7,a))),vec3(.36,.11,.23),pdot(p,0.));}` },
+vec3 ground(vec2 p,vec2 q){if(calm<.004&&pk.x<.004)return tone;float f=R.x>820.?smoothstep(.40,.98,p.x/R.x):.8*smoothstep(.62,1.05,p.y/R.y);float a=pic(p).a;return mix(mix(tone,vec3(.52,.20,.36),dots(p,8.,vec2(.927,.375),.42,f)*.5*calm*(1.-smoothstep(0.,.7,a))),vec3(.44,.16,.30),pdot(p,0.)*.78);}` },
 /* the videos of Mr. Silla: plum on the colour of the wall */
 silla: print('.957,.925,.894', '.52,.20,.36', `
 float mark(vec2 p,vec2 q){return dots(p,8.,vec2(.927,.375),.41,still(p.x));}`),
