@@ -20,7 +20,7 @@ export const ASK = {
   screen: ['Behind the pages', [['dots', 'Fine dots'], ['large', 'Large dots'], ['squares', 'Squares'], ['water', 'Soft water'], ['sea', 'The film itself'], ['plain', 'Nothing, only colour']], 'design'],
   works: ['Design works and exhibitions', [['one', 'One at a time'], ['grid', 'All at once'], ['roll', 'One under the other']], 'design'],
   art: ['The Art page', [['wall', 'A wall'], ['rows', 'One large picture under the other'], ['names', 'A list of names']], 'art'],
-  films: ['Films', [['slits', 'Narrow openings'], ['grid', 'Side by side'], ['roll', 'Large, one under the other']], 'music-video-work'],
+  films: ['Films', [['slits', 'A wall of windows'], ['grid', 'Side by side'], ['roll', 'Large, one under the other']], 'music-video-work'],
 };
 const any = l => l[Math.floor(Math.random() * l.length)], hsl = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
 /** a design nobody has seen before. colours are drawn again until everything can be read */

@@ -32,19 +32,20 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const SUBS = {
     'mr-silla': [['listen/', 'Listen + Shop'], ['videos/', 'Videos'], ['shows/', 'Tour'], ['photos/', 'Photos']],
     art: [...EX.map(e => [e.slug + '/', e.title]), ...(VW.length ? [['video-works/', 'Video works']] : [])],
-    'music-video-work': VI.map(v => [v.slug + '/', `${v.t}, ${v.by}`]), design: [['artwork/', PLACE.sleeve], ['posters/', PLACE.poster]], 'commercial-music': CO.map((c, n) => [`#w${n + 1}`, c.t]) };
+    'music-video-work': VI.map(v => [v.slug + '/', v.t, v.by]), design: [['artwork/', PLACE.sleeve], ['posters/', PLACE.poster]], 'commercial-music': CO.map((c, n) => [`#w${n + 1}`, c.t]) };
   const src = (r, w) => w.file ? `data-film="${r}video/${w.file}.mp4"` : w.vimeo ? `data-embed="https://player.vimeo.com/video/${h(w.vimeo)}?autoplay=1&amp;dnt=1"` : `data-embed="https://www.youtube-nocookie.com/embed/${h(w.yt)}?autoplay=1&amp;rel=0&amp;playsinline=1"`;
   const big = (r, i) => i.includes('/') ? r + i : `${r}img/${i}-1800.jpg`, small = (r, i) => i.includes('/') ? r + i : `${r}img/${i}-900.jpg`;
   const face = (r, k, alt = NAME) => { const f = C.faces[k]; return `<img class="w face ${k === 'whole' || f.whole ? 'whole' : h(k)}" data-tone="${f.tone}" data-src="${r}${f.src}" width="${f.size[0]}" height="${f.size[1]}" alt="${h(alt)}"${at('face:' + k)}>`; };
   const head = (title, sub = '') => `<div class="head${NAV.some(n => n[1] === title) ? ' same' : ''}"><h1>${h(title)}</h1>${sub ? `<p>${h(sub)}</p>` : ''}</div>`;
   const img = (r, i, alt = '') => `<img class="w" data-src="${big(r, i)}" alt="${h(alt)}">`;
-  /* films side by side as narrow openings; one opens at a time */
+  /* films as a wall of windows; the frames between them move, so one can open while the others stay in sight */
   const slits = (r, works, title, { sub = '', under = '' } = {}) => {
     let o = head(title, sub) + `<section class="slits${under ? ' short' : ''} closed low${works.length > 9 ? ' lots' : ''}" style="--n:${works.length}">`;
     works.forEach((w, n) => {
       const [x, y] = size[w.pic] || [1280, 720];
       o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)};--k:${n}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap"><div class="say">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `${T(w.k + '.d', w.d)}<br>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div></div>';
     });
+    o += `<div class="titles" aria-hidden="true">${works.map(w => `<button tabindex="-1">${h(w.t)}</button>`).join('')}</div>`;
     return o + '</section>' + (under ? `<section class="under">${under}</section>` : '');
   };
   /* works one at a time, with the strip below */
@@ -61,12 +62,17 @@ export function render(C, { edit = false, address = 'https://www.making-records.
     if (works.length > 1) o += '<nav class="strip" aria-label="Works on this page">' + works.map((w, n) => { const [x, y] = size[w.id] || [96, 96]; return `<a href="#w${n + 1}" aria-label="${h(w.t)}"><img src="${r}${thumb(w.id)}" alt="" width="${Math.max(1, Math.round(x * 96 / y))}" height="96"></a>`; }).join('') + '</nav>';
     return o;
   };
+  // what the menu shows of each page while the hand is on its name: small picture | large picture | thumbnail
+  const FP = k => C.faces[k]?.id, first = l => l[0]?.id;
+  const PEEK = { 'mr-silla': FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': SO[0]?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'ladder') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
+  EX.forEach(e => { PEEK[`art/${e.slug}/`] = e.cover || e.works[0].id; }); VI.forEach(v => { PEEK[`music-video-work/${v.slug}/`] = v.pic; }); CO.forEach((c, n) => { PEEK[`commercial-music/#w${n + 1}`] = c.pic; });
+  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}"` : '';
   const menu = (r, path) => {
     const cur = path.split('/')[0]; let o = '';
     for (const [s, n] of NAV) {
       let subs = '';
-      if (SUBS[s]?.length) subs = `<button class="more" aria-expanded="false" aria-label="${h(n)}, sub pages"></button><ul${SUBS[s].length > 9 ? ' class="many"' : ''}>` + SUBS[s].map(([u, t], i) => `<li style="--i:${i}"><a href="${r}${s}/${u}"${path === `${s}/${u}`.replace(/\/$/, '') ? ' class="now" aria-current="page"' : ''}>${h(t)}</a></li>`).join('') + '</ul>';
-      o += `<li><a href="${r}${s}/"${s === cur ? ' class="now"' : ''}${s === path ? ' aria-current="page"' : ''}>${n}</a>${subs}</li>`;
+      if (SUBS[s]?.length) subs = `<button class="more" aria-expanded="false" aria-label="${h(n)}, sub pages"></button><ul${SUBS[s].length > 9 ? ' class="many"' : ''}>` + SUBS[s].map(([u, t, by], i) => `<li style="--i:${i}"><a href="${r}${s}/${u}"${path === `${s}/${u}`.replace(/\/$/, '') ? ' class="now" aria-current="page"' : ''}${peek(r, `${s}/${u}`)}>${h(t)}${by ? `<small>${h(by)}</small>` : ''}</a></li>`).join('') + '</ul>';
+      o += `<li><a href="${r}${s}/"${s === cur ? ' class="now"' : ''}${s === path ? ' aria-current="page"' : ''}${peek(r, s)}>${n}</a>${subs}</li>`;
     }
     return `<nav id="menu" aria-label="Main"><button class="burger" aria-expanded="false" aria-label="Menu"><span>Menu</span><i></i></button><ul class="m">${o}</ul></nav>`;
   };
@@ -76,7 +82,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
     const style = [tone ? `--paper:${tone}` : '', printed && paper ? `--paper:${paper};--ink:${wordsOn(paper)}` : '', accent ? `--name:${accent}` : ''].filter(Boolean).join(';');
     const data = printed ? (paper ? ` data-paper="${paper}"` : '') + (hex(K.ink) ? ` data-ink="${K.ink}"` : '') + (K.screen !== 'dots' ? ` data-screen="${h(K.screen)}"` : '') : '';
     if (film && image === 'video/sea.jpg') image = film.pic; desc ||= 'Sigurlaug Gísladóttir is an Icelandic artist, musician and video director.';
-    let nm = `<a class="name${/^mr-silla/.test(path) ? ' silla' : ''}" href="${r || './'}" aria-label="${NAME}">${letters}</a>`; if (!path) nm = `<h1>${nm}</h1>`;
+    let nm = `<a class="name${/^mr-silla/.test(path) ? ' silla' : ''}" href="${r || './'}" aria-label="${NAME}"><b class="mr" aria-hidden="true">Mr.</b>${letters}</a>`; if (!path) nm = `<h1>${nm}</h1>`;
     pages[path] = { title: title || 'Front page', image, html: `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${h(t)}</title><meta name="description" content="${h(desc)}">${hidden ? '<meta name="robots" content="noindex">' : ''}

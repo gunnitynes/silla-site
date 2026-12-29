@@ -107,12 +107,15 @@ function draw(t) {
   const dt = Math.min(1, (t - last) / 1000), h = innerHeight; last = t; if (!still) clock += Math.min(dt, .1); const T = clock + 20;
   settle(choose());
   for (const w of works) { const ok = w.img.complete && w.img.naturalWidth && (!ready || w.tex), g = ok ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 7 : 3.4))); if (w.up > .985 && g === 1) w.up = 1; if (w.face && ready && poured < 1) w.up = g; if (!ready) w.img.style.opacity = w.up; }
+  for (const w of peeks.values()) { const ok = w.img.naturalWidth && (!ready || w.tex), g = ok ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 8 : 4.2))); if (w.up > .985 && g === 1) w.up = 1; if (!ready) w.img.style.opacity = w.up; }
   if (!ready || vid.readyState < 2) return;
   const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * d), H = Math.round(cv.clientHeight * d);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   if (frame !== vid.currentTime) { frame = vid.currentTime; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tv); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vid); } catch { giveUp(); return; } }
   let fresh = false;
   works.forEach((w, i) => { if (!w.tex) { if (!fresh && w.goal > 0 && w.img.complete && w.img.naturalWidth) { w.tex = texture(w.img); fresh = true; } } else if (w.up < .004 && !w.goal && works.length > 3 && Math.abs(i - Math.max(shown, 0)) > 2) { gl.deleteTexture(w.tex); w.tex = null; } });
+
+  for (const [k, w] of peeks) { if (w.goal && w.img.complete && w.img.naturalWidth && w.src !== w.img.src) { if (w.tex) gl.deleteTexture(w.tex); w.tex = texture(w.img); w.src = w.img.src; break; } if (peeks.size > 8 && !w.goal && w.up < .004) { if (w.tex) gl.deleteTexture(w.tex); w.img.remove(); peeks.delete(k); break; } }
 
   // the ground
   const e = 1 - Math.exp(-dt * 5); soft = soft.map((x, i) => hand[i] < -900 ? -999 : x < -900 ? hand[i] : x + (hand[i] - x) * e);
@@ -144,6 +147,7 @@ function draw(t) {
     if (G.shadow) { const m = 48 * d; gl.useProgram(shade.p); gl.uniform4f(shade.u('box'), x - m + 5 * d, y - m + 13 * d, a + 2 * m, b + 2 * m); gl.uniform1f(shade.u('a'), G.shadow * w.up * w.up); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.useProgram(plate.p); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.uniform4f(plate.u('box'), x, y, a, b); gl.uniform1f(plate.u('up'), w.up); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
+  for (const w of peeks.values()) { if (!w.tex || w.up < .004) continue; const [x, y, a, b] = fit(w).map(n => Math.round(n * d)); gl.useProgram(plate.p); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.uniform4f(plate.u('box'), x, y, a, b); gl.uniform1f(plate.u('up'), w.up); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   root.classList.add('gl');
 }
 let lx = 0, ly = 0;
@@ -155,13 +159,52 @@ addEventListener('pointerdown', e => { if (!still) { hand = [e.clientX, e.client
 
 /* ---------- the menu ---------- */
 const wide = () => innerWidth > 820, side = () => wide() && !body.matches('.menu-word'), opens = () => wide() && !/films-/.test(body.className); // side: the menu folds out beside its words. opens: films are narrow openings
- let intent, open = null;
+let intent, open = null;
+const beside = () => side() && !body.matches('.menu-top'); // the first design: list, thread and picture beside the words
 function unfold(li) {
-  clearTimeout(intent); if (li && !$('ul', li)) li = null; if (li === open) return; open = li;
-  $$('#menu .m>li').forEach(x => { x.classList.toggle('open', x === li); $('.more', x)?.setAttribute('aria-expanded', x === li); });
-  $('#menu').classList.toggle('out', !!li && side());
-  if (li && side()) { const u = $('ul', li); u.style.top = Math.min(0, innerHeight - 6 - li.getBoundingClientRect().top - u.offsetHeight + 20) + 'px'; }
+  clearTimeout(intent); if (li && !$('ul', li) && !beside()) li = null; if (li === open) return; open = li; at = null;
+  $$('#menu .m>li').forEach(x => { x.classList.toggle('open', x === li); x.classList.remove('lit'); $('.more', x)?.setAttribute('aria-expanded', x === li); });
+  $('#menu').classList.toggle('out', !!li && side()); const u = li && $('ul', li);
+  if (u && beside()) { // the first page of the list stands level with its word, if there is room below
+    const r = li.getBoundingClientRect(), a = $('a', u); $$('a', u).forEach(q => q.style.removeProperty('--near')); u.style.top = Math.max(12 - r.top, Math.min(r.height / 2 - a.offsetTop - a.offsetHeight / 2, innerHeight - 18 - r.top - u.offsetHeight)) + 'px'; string(li, null, true); root.style.setProperty('--from', Math.max(...$$('a', u).map(q => q.getBoundingClientRect().right)) + 30 + 'px');
+  }
+  if (u && !side() && !$('.tiny', u)) $$('a[data-peek]', u).forEach(a => { const i = new Image(); i.className = 'tiny'; i.alt = ''; i.src = a.dataset.peek.split('|')[2]; a.append(i); });
+  if (!u) svg?.classList.remove('on');
+  rise(li && beside() ? li.firstElementChild : null);
 }
+/* the thread: one end is tied to the word, the other follows the hand down the list */
+let svg = null, tie = null, spin = 0;
+function string(li, a, now) {
+  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'thread'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = '<path/><circle r="2.2"/>'; }
+  if (svg.parentNode !== $('#menu')) $('#menu').append(svg); const u = $('ul', li); svg.classList.toggle('on', !!u); if (!u) return;
+  const w = li.firstElementChild.getBoundingClientRect(), all = $$('a', u), t = a || all.reduce((p, q) => { const d = z => { const r = z.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - w.top - w.height / 2); }; return d(q) < d(p) ? q : p; }), r = t.getBoundingClientRect(), to = r.top + r.height / 2;
+  const x0 = w.right + 9, y0 = w.top + w.height / 2 + 1, x1 = r.left - 9, clear = Math.min(x1 - 34, Math.max(x0, ...$$('#menu .m>li>a').map(q => q.getBoundingClientRect().right + 7))); tie = { clear, x0, y0, x1, to, y: now || !tie ? y0 : tie.y, v: now || !tie ? 0 : tie.v, len: now ? 0 : tie?.len ?? 0 }; if (!spin) { spin = requestAnimationFrame(pull); }
+}
+let pt = 0;
+function pull(t) {
+  const d = Math.min(.034, (t - pt) / 1000 || .016); pt = t; const k = tie; if (still) { k.y = k.to; k.v = 0; k.len = 1; } else { for (let i = 0; i < 2; i++) { k.v += ((k.to - k.y) * 300 - k.v * 25) * d / 2; k.y += k.v * d / 2; } k.len = Math.min(1, k.len + d / .28); }
+  const e = 1 - (1 - k.len) ** 3, x = k.x0 + (k.x1 - k.x0) * e, b = Math.max(k.x0, Math.min(k.clear, x)), m = (x - b) * .6, sag = Math.max(-26, Math.min(26, k.v * .02)); const [p, c] = svg.children;
+  p.setAttribute('d', `M${k.x0} ${k.y0}H${b}C${b + m} ${k.y0} ${x - m} ${k.y - sag} ${x} ${k.y}`); c.setAttribute('cx', x); c.setAttribute('cy', k.y);
+  spin = open && (k.len < 1 || Math.abs(k.v) > .5 || Math.abs(k.to - k.y) > .1) ? requestAnimationFrame(pull) : 0;
+}
+/* the picture: the page under the hand comes up through the ground, the same way the works do */
+const peeks = new Map(); let peekBox = null;
+function rise(a) {
+  for (const p of peeks.values()) p.goal = 0; if (!a?.dataset.peek) return;
+  const [lo, hi] = a.dataset.peek.split('|').map(u => new URL(u, location.href).href); let p = peeks.get(hi);
+  if (!peekBox) { peekBox = document.createElement('div'); peekBox.className = 'peek'; peekBox.setAttribute('aria-hidden', 'true'); body.append(peekBox); }
+  if (!p) { p = { img: new Image(), up: 0, goal: 0, tex: null, sec: true, src: '' }; p.img.alt = ''; p.img.src = lo; peekBox.append(p.img); peeks.set(hi, p); if (hi !== lo) { const b = new Image(); b.onload = () => { p.img.src = hi; }; p.img.addEventListener('load', () => { if (!b.src) b.src = hi; }, { once: true }); } }
+  peeks.delete(hi); peeks.set(hi, p); p.goal = 1; // the last one asked for lies on top
+}
+/** light falls on the names near the hand */
+let at = null;
+function shine(e) {
+  if (!open || !beside() || e.pointerType !== 'mouse') return; const u = $('ul', open); if (!u) return;
+  if (!u.contains(e.target)) { if (e.target.closest?.('.m>li>a') && open.matches('.lit')) { open.classList.remove('lit'); at = null; $$('a', u).forEach(q => q.style.removeProperty('--near')); string(open, null); rise(open.firstElementChild); } return; }
+  open.classList.add('lit'); let best = null, least = 1e9; $$('a', u).forEach(q => { const r = q.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - e.clientY); if (d < least) { least = d; best = q; } q.style.setProperty('--near', (.5 + .5 * Math.exp(-((d / (r.height * 1.1)) ** 2))).toFixed(3)); });
+  if (best !== at) { at = best; string(open, best); rise(best); }
+}
+addEventListener('pointermove', shine, { passive: true });
 const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').setAttribute('aria-label', on ? 'Close' : 'Menu'); $('.burger span').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
 // a chosen word closes the menu, and it stays closed until the hand has left that word
 let hush = '', px = 0, toward = false;
@@ -173,43 +216,45 @@ addEventListener('pointerover', e => {
   if (li) { if (li !== open) intent = setTimeout(() => unfold(li), open ? (toward ? 340 : 110) : 90); } else if (open) intent = setTimeout(() => unfold(null), 320);
 });
 document.documentElement.addEventListener('pointerleave', () => { hand = [-999, -999]; if (side()) intent = setTimeout(() => unfold(null), 260); });
-addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visible')) return; unfold(e.target.closest('.m>li')); });
+addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visible')) return; const li = e.target.closest('.m>li'); unfold(li); if (li && beside() && e.target.closest('ul')) { string(li, e.target); rise(e.target); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#menu.full')) phone(false); else unfold(null); } });
 addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); });
 
-/* ---------- films: one opens at a time ---------- */
-const slats = (row, k, i) => { const n = row.querySelectorAll('.slit').length, d = Math.abs(i - k); return { delay: d * Math.min(38, 340 / n), shut: i === k ? 'inset(0 50%)' : i > k ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)', from: i === k ? 0 : i > k ? -26 : 26 }; };
-/** every opening turns to its own part of one film, first the one under the hand and then outwards */
-function spread(row, x) {
-  const all = $$('.slit', row), k = all.indexOf(x), src = $('.hole img', x).src, was = $$('.blind', row), b = document.createElement('div'); b.className = 'blind'; b.setAttribute('aria-hidden', 'true'); was.slice(0, -1).forEach(o => o.remove());
-  all.forEach((_, i) => { const p = document.createElement('b'), im = new Image(), a = slats(row, k, i), t = { duration: still ? 0 : 620, delay: still ? 0 : a.delay, easing: 'cubic-bezier(.3,.6,.1,1)', fill: 'both' }; im.src = src; im.alt = ''; p.style.setProperty('--i', i); p.append(im); b.append(p); p.animate([{ clipPath: a.shut }, { clipPath: 'inset(0 0%)' }], t); im.animate([{ transform: `translateX(${a.from}px)` }, { transform: 'none' }], t); });
-  row.append(b); clearTimeout(row.clean); row.clean = setTimeout(() => $$('.blind', row).slice(0, -1).forEach(o => o.remove()), 1100);
+/* ---------- films: a wall of windows, one opens at a time ---------- */
+/** where every window stands, in parts of the whole wall. k: the open one (-1: none), part: how much of the wall it may take */
+function panes(row, k = -1, part = .6) {
+  const all = $$('.slit', row), n = all.length, R = n < 3 ? 1 : n < 9 ? 2 : n < 16 ? 3 : 4, count = Array.from({ length: R }, (_, r) => Math.floor(n / R) + (r < n % R ? 1 : 0));
+  let w = 0, h = 0; if (k >= 0) { const a = (parseFloat(all[k].style.getPropertyValue('--a')) || 16 / 9) / (16 / 9); h = Math.min(part, (part + .08) / a); w = h * a; } // the open window has the shape of its film
+  let i = 0, y = 0; const home = count.findIndex((c, r) => k >= 0 && k < count.slice(0, r + 1).reduce((p, q) => p + q, 0));
+  count.forEach((c, r) => {
+    const H = R === 1 ? (k < 0 ? Math.min(1, 1 / c) : h) : home < 0 ? 1 / R : r === home ? h : (1 - h) / (R - 1); let x = 0;
+    for (let j = 0; j < c; j++, i++) { const W = r !== home || c === 1 ? 1 / c : i === k ? w : (1 - w) / (c - 1), s = all[i].style; s.setProperty('--x', x.toFixed(5)); s.setProperty('--y', y.toFixed(5)); s.setProperty('--w', W.toFixed(5)); s.setProperty('--h', H.toFixed(5)); x += W; }
+    y += H;
+  });
+  $$('.titles button', row).forEach((b, j) => b.classList.toggle('on', j === k)); row.style.setProperty('--titles', ($('.titles', row)?.offsetHeight || 0) + 'px');
 }
-/** and back: the farthest opening first */
-function fold(row) {
-  const b = $$('.blind', row), last = b.pop(); b.forEach(o => o.remove()); clearTimeout(row.clean); const k = $$('.slit', row).findIndex(y => y.matches('.open')); if (!last) return; const all = [...last.children], most = Math.max(...all.map((_, i) => slats(row, k, i).delay));
-  Promise.all(all.map((p, i) => { const a = slats(row, k, i); return p.animate([{ clipPath: 'inset(0 0%)' }, { clipPath: a.shut }], { duration: still ? 0 : 480, delay: still ? 0 : (most - a.delay) * .6, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }).finished; })).then(() => last.remove(), () => last.remove());
-}
+const hang = () => $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, $('.screen', row) ? .8 : .6); void row.offsetWidth; row.classList.remove('set'); });
+addEventListener('resize', hang);
 let wait;
 function widen(x) {
-  if (!x || x.matches('.open')) return; const row = x.parentElement;
-  $$('.slit', row).forEach(y => { y.classList.toggle('open', y === x); if (y !== x) y.undo?.(); });
-  row.classList.add('live'); spread(row, x); const t = $('.say', x); t.style.setProperty('--dx', '0px'); const over = t.getBoundingClientRect().right - row.getBoundingClientRect().right; t.style.setProperty('--dx', Math.min(0, -over) + 'px');
+  if (!x || x.matches('.open')) return; const row = x.parentElement, all = $$('.slit', row);
+  all.forEach(y => { if (y !== x) y.undo?.(); y.classList.toggle('open', y === x); }); row.classList.add('live'); panes(row, all.indexOf(x));
 }
 // only a hand that really moves opens a film, never the strips sliding under a resting one
-let over = null, mx = -1, my = -1;
+let over = null, mx = -1, my = -1, mt = 0;
 const writing = () => !!document.activeElement?.isContentEditable; // in the studio a text is being written
+const pane = t => { const b = t.closest?.('.titles button'); return b ? $$('.slit', b.closest('.slits'))[[...b.parentElement.children].indexOf(b)] : t.closest?.('.slit') || null; };
 addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; mx = e.clientX; my = e.clientY;
-  const x = e.target.closest?.('.slit') || null; if (x === over && !(x && !x.matches('.open'))) return; if (x !== over) { clearTimeout(wait); wait = 0; } over = x;
-  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 80);
+  if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; const fast = Math.hypot(e.clientX - mx, e.clientY - my) / Math.max(1, e.timeStamp - mt) > .45; mx = e.clientX; my = e.clientY; mt = e.timeStamp;
+  const x = pane(e.target); if (x !== over || fast) { clearTimeout(wait); wait = 0; } over = x; // a hand on its way to somewhere else changes nothing
+  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 90);
 }, { passive: true });
 addEventListener('focusin', e => { if (opens() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
 // some rows close again when the hand has left (never while a film plays)
 let shut;
 addEventListener('pointerover', e => {
   const f = $('.slits.closed.live'); if (e.pointerType !== 'mouse' || !opens() || !f) return; clearTimeout(shut);
-  if (!f.contains(e.target)) shut = setTimeout(() => { if ($('video,iframe', f) || writing()) return; fold(f); $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); over = null; }, 600);
+  if (!f.contains(e.target)) shut = setTimeout(() => { if ($('video,iframe', f) || writing()) return; $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); panes(f); over = null; }, 600);
 });
 
 /* ---------- the wall: the strip below a picture leafs through that exhibition; the picture keeps the work one stopped at ---------- */
@@ -241,11 +286,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape') near(null); });
 // the letters carry the light of the sea, and SILLA lies folded up in SIgurLaug GísLAdóttir. under Mr. Silla it stays folded, elsewhere it folds under the hand
 let folded = null, nameWait, nameHand = false; const light = document.createElement('canvas'), lit = []; light.width = 44; light.height = 8; const lx2 = light.getContext('2d', { willReadFrequently: true });
 const rests = () => $('.name').matches('.silla');
-function measure() { const n = $('.name'), k = $$('.k', n); if (!k.length) return; let x = k[0].offsetLeft; const y = k[0].offsetTop; k.forEach(l => { l.style.setProperty('--x', x - l.offsetLeft + 'px'); l.style.setProperty('--y', y - l.offsetTop + 'px'); x += l.offsetWidth; }); }
+function measure() { const n = $('.name'), k = $$('.k', n); if (!k.length) return; const spot = l => { let a = 0, b = 0; for (; l && l !== n; l = l.offsetParent) { a += l.offsetLeft; b += l.offsetTop; } return [a, b]; }; let [x, y] = spot(k[0]); k.forEach(l => { const [a, b] = spot(l); l.style.setProperty('--x', x - a + 'px'); l.style.setProperty('--y', y - b + 'px'); x += l.offsetWidth; }); const m = $('.mr', n); if (m) n.style.setProperty('--mr', `calc(${m.offsetWidth}px + .24em)`); }
 const setFold = on => { folded = on; $('.name').classList.toggle('fold', on); };
 function title() {
   const n = $('.name'); $$('i', n).forEach((l, i) => { l.style.setProperty('--n', i); l.style.setProperty('--g', (lit[i] ?? .3).toFixed(2)); }); n.classList.add('now-still'); clearTimeout(nameWait); nameHand = false;
-  const first = folded === null; setFold(first ? rests() || body.matches('.home') : folded); measure(); void n.offsetWidth; n.classList.remove('now-still'); if (folded !== rests()) nameWait = setTimeout(() => setFold(rests()), first ? 1300 : 60);
+  const first = folded === null; setFold(first ? rests() || body.matches('.home') : folded); measure(); void n.offsetWidth; n.classList.remove('now-still'); if (folded !== rests()) nameWait = setTimeout(() => setFold(rests()), first ? 2900 : 60);
 }
 document.fonts?.ready.then(measure); document.fonts?.addEventListener?.('loadingdone', measure); addEventListener('resize', measure);
 for (const [ev, on] of [['pointerover', true], ['pointerout', false]]) addEventListener(ev, e => { const n = e.target.closest?.('.name'); if (!n || e.pointerType !== 'mouse' || (e.relatedTarget && n.contains(e.relatedTarget)) || nameHand === on) return; nameHand = on; clearTimeout(nameWait); nameWait = setTimeout(() => setFold(on ? !rests() : rests()), on ? 130 : 350); });
@@ -261,17 +306,17 @@ if (!still) setInterval(() => { if (!document.hidden && vid.readyState > 1) glow
 const jump = i => { const s = works.filter(w => w.sec); if (s.length) s[(i + s.length) % s.length].sec.scrollIntoView({ behavior: 'instant' }); };
 addEventListener('keydown', e => { if (e.altKey || e.metaKey || e.ctrlKey || /VIDEO|INPUT/.test(e.target.tagName) || writing() || away()) return; const row = $('.slits'); if (row && opens() && /^Arrow(Left|Right)$/.test(e.key)) { const l = $$('.slit', row), i = l.findIndex(x => x.matches('.open')); e.preventDefault(); widen(l[(i + (e.key === 'ArrowRight' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length]); return; } if (shown < 0) return; if (e.key === 'ArrowRight') { e.preventDefault(); jump(shown + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); jump(shown - 1); } });
 function start(b) {
-  let el; const box = b.closest('.box,.film,.slit'), row = opens() && box.matches('.slit') && box.parentElement, had = row ? [] : [...box.children].filter(n => !n.matches('.cap')); // a film in a row plays over the whole row
+  let el; const box = b.closest('.box,.film,.slit'), row = opens() && box.matches('.slit') && box.parentElement, had = row ? [] : [...box.children].filter(n => !n.matches('.cap')); // a film in the wall gets a larger window; the others still stand around it
   if (b.dataset.film) { el = document.createElement('video'); el.controls = el.autoplay = el.playsInline = true; el.src = b.dataset.film; }
   else { el = document.createElement('iframe'); el.src = b.dataset.embed; el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.referrerPolicy = 'strict-origin-when-cross-origin'; el.title = b.getAttribute('aria-label'); }
   // the film takes the exact place of its picture; "Play" becomes "Stop"
   const p = $('.play', b.closest('figure,.flow,.slit')); if (p) p.textContent = 'Stop';
-  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; row.append(el); } else box.prepend(el); el.focus({ preventScroll: true });
-  box.undo = () => { el.remove(); had.forEach(n => { n.hidden = false; }); if (p) p.textContent = 'Play'; delete box.undo; };
+  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; box.append(el); panes(row, $$('.slit', row).indexOf(box), .8); } else box.prepend(el); el.focus({ preventScroll: true });
+  box.undo = () => { el.remove(); had.forEach(n => { n.hidden = false; }); if (p) p.textContent = 'Play'; delete box.undo; if (row) panes(row, $$('.slit', row).indexOf(box)); };
 }
 addEventListener('click', e => {
-  const b = e.target.closest('button'), a = e.target.closest('a'), x = e.target.closest('.slit');
-  if (x && opens() && !x.matches('.open')) { e.preventDefault(); const on = tapped === 'touch' && e.target.closest('.hole') && $('.open .hole', x.parentElement); if (on) start(on); else widen(x); return; } // a finger on the open picture plays it, wherever it lands
+  const b = e.target.closest('button'), a = e.target.closest('a'), x = pane(e.target);
+  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x); return; } if (b?.closest('.titles')) return;
   if (b) {
     if (b.matches('.next')) jump(shown + 1);
     else if (b.matches('.nearer')) near(b.closest('figure'));
@@ -282,7 +327,7 @@ addEventListener('click', e => {
     return;
   }
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || a.target || a.hasAttribute('download') || a.origin !== location.origin) return;
-  if (a.pathname === location.pathname && a.hash) { const s = $(a.hash); if (s) { e.preventDefault(); if (side() && a.closest('#menu')) hush = key(a.closest('.m>li')); phone(false); if (opens()) widen(s.closest('.slit')); s.scrollIntoView({ behavior: 'instant' }); history.replaceState(history.state, '', a.hash); } return; }
+  if (a.pathname === location.pathname && a.hash) { const s = $(a.hash); if (s) { e.preventDefault(); if (side() && a.closest('#menu')) hush = key(a.closest('.m>li')); phone(false); if (opens()) widen(s.closest('.slit')); s.scrollIntoView({ behavior: 'instant' }); history.replaceState(history.state, '', a.hash); if (side()) unfold(null); } return; }
   e.preventDefault(); if (side() && tapped === 'touch' && a.parentElement.matches('.m>li') && $('ul', a.parentElement) && a.parentElement !== open) { unfold(a.parentElement); return; }
   if (side() && a.closest('#menu')) { hush = key(a.closest('.m>li')); unfold(null); }
   if (a.pathname === location.pathname && !a.hash) { phone(false); scrollTo({ top: 0, behavior: 'instant' }); return; }
@@ -313,7 +358,7 @@ function tour() {
   for (const ul of [next, past]) { let year = ''; $$('li', ul).forEach(li => { const y = $('time', li).dateTime.slice(0, 4); $('b', li).textContent = y === year ? '' : y; year = y; }); }
   $('.none').hidden = !!$('li', next);
 }
-function page() { shown = -2; tour(); gather(); title(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
+function page() { shown = -2; tour(); gather(); title(); hang(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
 page(); requestAnimationFrame(draw);
 if (!body.dataset.tone) addEventListener('load', () => setTimeout(() => { const l = $('.m a[href$="mr-silla/"]'); if (l) new Image().src = new URL('../img/face/whole.webp', l.href).href; }, 1500));
 })();
