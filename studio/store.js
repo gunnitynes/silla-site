@@ -48,6 +48,12 @@ export class Store {
     if (this.draft) await this.call('/git/refs/heads/draft', { method: 'DELETE' }); this.draft = null; this.files = {}; this.from = c.sha;
   }
   async discard() { if (this.draft) await this.call('/git/refs/heads/draft', { method: 'DELETE' }); this.draft = null; this.files = {}; this.from = await this.ref('main'); }
+  /** the sealed key is the only file the studio changes outside of a publish. the draft is not touched */
+  async putKey(sealed) {
+    const main = await this.ref('main'), tree = (await this.call('/git/trees', { method: 'POST', body: { base_tree: (await this.commit(main)).tree.sha, tree: [{ path: 'studio/key.json', mode: '100644', type: 'blob', content: JSON.stringify(sealed) + '\n' }] } })).sha;
+    const c = await this.call('/git/commits', { method: 'POST', body: { message: 'Studio: new password', tree, parents: [main] } }); await this.call('/git/refs/heads/main', { method: 'PATCH', body: { sha: c.sha, force: false } });
+  }
+  key = () => this.text('studio/key.json', 'main');
   has = async path => !!this.files[path] || !!(await this.call(`/contents/${path}?ref=main`, { ok404: true }));
   history = async () => (await this.call('/commits?sha=main&path=content.json&per_page=40')).map(c => ({ sha: c.sha, date: c.commit.author.date, text: c.commit.message.split('\n')[0] }));
 }
@@ -59,6 +65,15 @@ export const memory = {
   set: async (k, v) => { const d = await idb(); return new Promise(ok => { const t = d.transaction('k', 'readwrite'); v === undefined ? t.objectStore('k').delete(k) : t.objectStore('k').put(v, k); t.oncomplete = t.onerror = () => ok(); }); } };
 export async function lockFrom(password, key) {
   const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(key.salt), iterations: key.iterations }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(key.salt), iterations: key.iterations }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+/** passwords are made here and not chosen: the sealed key can be read by anyone, so it must withstand any amount of guessing (88 bits) */
+export function newPassword() {
+  const pick = s => { let n; do n = crypto.getRandomValues(new Uint8Array(1))[0]; while (n >= 256 - 256 % s.length); return s[n % s.length]; }, word = n => Array.from({ length: n }, () => pick('bdfghklmnprstvjz') + pick('aeiou')).join('');
+  return [word(3), word(4), word(3), word(4)].join('-');
+}
+export async function seal(password, token) {
+  const b = u => btoa(String.fromCharCode(...new Uint8Array(u))), iv = crypto.getRandomValues(new Uint8Array(12)), key = { salt: b(crypto.getRandomValues(new Uint8Array(16))), iterations: 600000, iv: b(iv) };
+  return { ...key, data: b(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await lockFrom(password, key), new TextEncoder().encode(token))) };
 }
 export const open = async (lock, key) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(key.iv) }, lock, un(key.data)));

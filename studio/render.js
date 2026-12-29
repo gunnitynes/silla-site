@@ -9,11 +9,19 @@ export const link = u => /^(https?:|mailto:)/i.test(u || '') ? u : u ? 'https://
 export const day = d => `${+d.slice(8)} ${MONTHS[d.slice(5, 7) - 1]}`;
 export const thumb = i => `img/t/${i.split('/').pop().split('.')[0]}.jpg`;
 export const card = i => `img/share/${i.split('/').pop().split('.')[0].replace(/-900$/, '')}.jpg`;
+/** the design. these are the values of the site as it was first made; content.json only needs what differs. '' for a colour: each page has its own */
+export const LOOK = { menu: 'left', name: 'small', caps: 'yes', title: 'work', letters: 'jost', size: 'normal', accent: '#0000ff', paper: '', ink: '', screen: 'dots', works: 'one', art: 'wall', films: 'slits', film: null };
+const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '', lin = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+export const light = c => { const [r, g, b] = lin(c); return .2126 * r + .7152 * g + .0722 * b; };
+export const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+/** the words are always readable: dark on a light colour, light on a dark one */
+export const wordsOn = c => light(c) > .18 ? '#17171c' : '#f6f5f1';
 export const shown = { film: x => !!(x.pic && (x.yt || x.vimeo || x.file)), work: x => !!x.id, show: x => /^\d{4}-\d\d-\d\d$/.test(x.date || '') && !!x.city, exhibition: e => !!e.name && e.works.some(shown.work) };
 
 /** returns { path: { html, title } }. edit: marks every text and work, so the studio knows what was clicked */
 export function render(C, { edit = false, address = 'https://www.making-records.com/', hidden = true, today = '' } = {}) {
-  const pages = {}, size = C.size;
+  const pages = {}, size = C.size, K = { ...LOOK, ...C.look }, sheet = K.works !== 'one';
+  const wear = ['menu', 'name', 'caps', 'title', 'letters', 'size', 'works', 'art', 'films'].filter(k => K[k] !== LOOK[k] && /^[a-z]+$/.test(K[k])).map(k => ` ${k}-${K[k]}`).join('');
   const T = (k, s) => edit ? `<span data-k="${k}">${h(s)}</span>` : h(s);
   const at = k => edit ? ` data-item="${k}"` : '';
   const live = (list, k, ok) => list.map((x, i) => ({ ...x, k: `${k}.${i}` })).filter(ok);
@@ -40,6 +48,10 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   /* works one at a time, with the strip below */
   const stage = (r, works, title = '', sub = '', subk = '') => {
     let o = subk && edit ? head(title, ' ').replace('<p> </p>', `<p>${T(subk, sub)}</p>`) : head(title, sub);
+    if (sheet) return o + '<section class="sheet">' + works.map((w, n) => {
+      const [x, y] = size[w.id] || [900, 900], t = w.t || '', pic = `<img src="${K.works === 'grid' ? small(r, w.id) : big(r, w.id)}" alt="${h(t)}" width="${x}" height="${y}"${n > 3 ? ' loading="lazy"' : ''}>`;
+      return `<figure id="w${n + 1}" style="--a:${(x / y).toFixed(4)}"${at(w.k)}>${K.works === 'grid' ? `<button class="nearer" data-big="${big(r, w.id)}" aria-label="${h(t || 'Work')}, larger">${pic}</button>` : pic}<figcaption>${t === title ? '' : T(w.k + '.t', t)}${w.d ? `<br>${T(w.k + '.d', w.d)}` : ''}</figcaption></figure>`;
+    }).join('') + '</section>';
     works.forEach((w, n) => {
       const t = w.t || '', box = works.length > 1 ? `<button class="box next" aria-label="Next work">${img(r, w.id, t)}</button>` : `<div class="box">${img(r, w.id, t)}</div>`;
       o += `<section class="work" id="w${n + 1}"${at(w.k)}><figure>${box}<figcaption>${t === title ? '' : T(w.k + '.t', t)}${w.d ? `<br>${T(w.k + '.d', w.d)}` : ''}</figcaption></figure></section>`;
@@ -56,18 +68,21 @@ export function render(C, { edit = false, address = 'https://www.making-records.
     }
     return `<nav id="menu" aria-label="Main"><button class="burger" aria-expanded="false">Menu</button><ul class="m">${o}</ul></nav>`;
   };
-  function page(path, title, main, { cls = 'stage', desc = '', image = 'video/sea.jpg', ground = '', portrait = '' } = {}) {
+  function page(path, title, main, { cls = '', desc = '', image = 'video/sea.jpg', ground = '', portrait = '' } = {}) {
     const r = path ? '../'.repeat(path.split('/').length) : '', t = title ? `${title} – ${NAME}` : NAME, tone = portrait && C.faces[portrait] ? C.faces[portrait].tone : '';
-    const bg = ground || GROUND[path] || GROUND[path.split('/')[0]]; desc ||= 'Sigurlaug Gísladóttir is an Icelandic artist, musician and video director.';
+    const bg = K.screen === 'sea' && !tone ? 'sea' : ground || GROUND[path] || GROUND[path.split('/')[0]], printed = bg !== 'sea' && !tone, paper = hex(K.paper), own = hex(K.accent), accent = own && own !== LOOK.accent && bg === 'sea' && contrast(own, '#56626a') < 2 ? '#ffffff' : own, film = K.film?.src ? K.film : null; cls ||= 'stage';
+    const style = [tone ? `--paper:${tone}` : '', printed && paper ? `--paper:${paper};--ink:${wordsOn(paper)}` : '', accent && accent !== LOOK.accent ? `--blue:${accent}` : ''].filter(Boolean).join(';');
+    const data = printed ? (paper ? ` data-paper="${paper}"` : '') + (hex(K.ink) ? ` data-ink="${K.ink}"` : '') + (K.screen !== 'dots' ? ` data-screen="${h(K.screen)}"` : '') : '';
+    if (film && image === 'video/sea.jpg') image = film.pic; desc ||= 'Sigurlaug Gísladóttir is an Icelandic artist, musician and video director.';
     let nm = `<a class="name" href="${r || './'}">Sigurlaug<br> Gísladóttir</a>`; if (!path) nm = `<h1>${nm}</h1>`;
     pages[path] = { title: title || 'Front page', image, html: `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${h(t)}</title><meta name="description" content="${h(desc)}">${hidden ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:title" content="${h(t)}"><meta property="og:description" content="${h(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${NAME}"><meta property="og:url" content="${address}${path ? path + '/' : ''}"><meta property="og:image" content="${address}${card(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="96x96" href="${r}img/icon-snek.png"><link rel="apple-touch-icon" href="${r}img/icon-touch.png"><link rel="preload" href="${r}fonts/work.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${r}assets/site.css"><script src="${r}assets/grounds.js" defer></script><script src="${r}assets/site.js" defer></script></head>
-<body class="${cls}" data-bg="${bg}"${tone ? ` data-tone="${tone}" style="--paper:${tone}"` : ''}><a class="skip" href="#main">Skip to content</a>
-<div id="sea" aria-hidden="true"><video muted loop playsinline autoplay poster="${r}video/sea.jpg" data-big="${r}video/sea.mp4" data-small="${r}video/sea-small.mp4"></video><canvas></canvas></div>
+<link rel="stylesheet" href="${r}assets/site.css"><link rel="stylesheet" href="${r}assets/looks.css"><script src="${r}assets/grounds.js" defer></script><script src="${r}assets/site.js" defer></script></head>
+<body class="${cls}${wear}" data-bg="${bg}"${tone ? ` data-tone="${tone}"` : ''}${data}${style ? ` style="${style}"` : ''}><a class="skip" href="#main">Skip to content</a>
+<div id="sea" aria-hidden="true"><video muted loop playsinline autoplay ${film ? `poster="${r}${h(film.pic)}" data-big="${r}${h(film.src)}" data-small="${r}${h(film.src)}" data-levels="${+film.lo},${+film.hi}"` : `poster="${r}video/sea.jpg" data-big="${r}video/sea.mp4" data-small="${r}video/sea-small.mp4"`}></video><canvas></canvas></div>
 <header class="corner">${nm}${menu(r, path)}</header>
 <main id="main" tabindex="-1">${main(r)}</main>
 </body></html>` };
@@ -108,7 +123,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
     let half = Math.ceil(figs.length / 2), sum = l => l.reduce((a, f) => a + f[0], 0) || 1; const a = figs.slice(0, half), b = figs.slice(half), L = sum(a), q = L / sum(b);
     return head('Art') + `<section class="wall" style="--l:${L.toFixed(4)};--q:${q.toFixed(4)}${a.length > 2 ? `;--more:${a.length - 2}` : ''}"><div>${a.map(f => f[1]).join('')}</div><div>${b.map(f => f[1]).join('')}</div></section>`;
   }, { cls: 'mixed', desc: 'Exhibitions and video works by Sigurlaug Gísladóttir.', image: og((EX[2] || EX[0])?.cover) });
-  for (const e of EX) page('art/' + e.slug, e.title, r => stage(r, e.works, e.title, e.place, e.k + '.place'), { desc: e.place, image: og(e.cover || e.works[0].id), ground: e.ground || 'art' });
+  for (const e of EX) page('art/' + e.slug, e.title, r => stage(r, e.works, e.title, e.place, e.k + '.place'), { cls: sheet ? 'mixed' : '', desc: e.place, image: og(e.cover || e.works[0].id), ground: e.ground || 'art' });
   if (VW.length) page('art/video-works', 'Video works', r => slits(r, VW, 'Video works'), { cls: 'mixed', desc: 'Video works by Sigurlaug Gísladóttir.', image: VW.at(-1).pic });
 
   page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work'), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'ladder') || VI[0])?.pic });
@@ -117,7 +132,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
     page('music-video-work/' + v.slug, `${v.t}, ${v.by}`, r => `<section class="flow"${at(v.k)}><div class="film"><button ${src(r, v)} aria-label="Play ${h(v.t)}">${img(r, v.pic, v.t)}</button></div><h1>${T(v.k + '.t', v.t)}. ${T(v.k + '.by', v.by)}${v.year ? `, ${T(v.k + '.year', v.year)}` : ''}</h1><p><button class="play">Play</button></p>${v.note ? `<p>${T(v.k + '.note', v.note)}</p>` : ''}<p>${v.cr.map((c, i) => c ? T(`${v.k}.cr.${i}`, c) : '').filter(Boolean).join('<br>')}</p>${v.quote ? `<p>“${T(v.k + '.quote', v.quote)}”<br>${T(v.k + '.quoteBy', v.quoteBy)}</p>` : ''}<p>Next: <a href="../${x.slug}/">${h(x.t)}, ${h(x.by)}</a></p></section>`, { cls: 'mixed', desc: `${v.t} by ${v.by}.${cr[0] ? ` ${cr[0]}.` : ''}`, image: v.pic });
   });
 
-  for (const [u, t, ws] of [['design', 'Design', DE], ['design/artwork', PLACE.sleeve, DE.filter(d => d.kind !== 'poster')], ['design/posters', PLACE.poster, DE.filter(d => d.kind === 'poster')]]) page(u, t, r => stage(r, ws, t), { desc: t + ' by Sigurlaug Gísladóttir.', image: og((ws[1] || ws[0])?.id) });
+  for (const [u, t, ws] of [['design', 'Design', DE], ['design/artwork', PLACE.sleeve, DE.filter(d => d.kind !== 'poster')], ['design/posters', PLACE.poster, DE.filter(d => d.kind === 'poster')]]) page(u, t, r => stage(r, ws, t), { cls: sheet ? 'mixed' : '', desc: t + ' by Sigurlaug Gísladóttir.', image: og((ws[1] || ws[0])?.id) });
   page('commercial-music', 'Commercial music', r => slits(r, CO, 'Commercial music', { under: C.commercial.intro.map((p, i) => `<p>${T('commercial.intro.' + i, p)}</p>`).join('') }), { cls: 'mixed', desc: C.commercial.intro[0], image: CO[0]?.pic });
   return pages;
 }

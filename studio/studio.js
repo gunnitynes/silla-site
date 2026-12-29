@@ -1,14 +1,16 @@
-import { render, shown, thumb, card, day, h } from './render.js';
+import { render, LOOK, contrast, wordsOn, shown, thumb, card, day, h } from './render.js';
 import { SITE, REPO } from './config.js';
-import { Store, Conflict, KeyError, memory, lockFrom, open as unseal } from './store.js';
+import { Store, Conflict, KeyError, memory, lockFrom, newPassword, seal, open as unseal } from './store.js';
 import * as P from './pictures.js';
+import { WHOLE, ASK, surprise, frontFilm } from './design.js';
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], wait = ms => new Promise(r => setTimeout(r, ms));
-const ROOT = new URL('../', location.href).href, LIVE = new URL('live/', location.href.split('#')[0]).href, body = $('.body'), top = $('.panel header'), frame = $('iframe'), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const ROOT = new URL('../', location.href).href, LIVE = new URL('live/', location.href.split('#')[0]).href, body = $('.body'), top = $('.panel header'), frame = $('iframe'), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !new URLSearchParams(location.search).has('door'); // ?door: with the password also on this computer, to try that part
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k in n && k !== 'list') n[k] = v; else if (v !== false && v != null) n.setAttribute(k, v); n.append(...kids.flat().filter(k => k != null && k !== false)); return n; };
 
 /* ---------- what there is ---------- */
 let store, C, site, past = [], future = [], path = '', item = null, view = null;
 const at = k => k.split('.').reduce((o, p) => o?.[p], C), put = (k, v) => { const p = k.split('.'), l = p.pop(); at2(p)[l] = v; }, at2 = p => p.reduce((o, x) => o[x], C);
+const whole = c => { c.look = { ...LOOK, ...c.look }; c.looks ||= []; return c; }; // the design, and designs kept for later
 const bare = c => JSON.stringify({ ...c, rev: 0, size: 0 }), up = (k, n = 1) => k.split('.').slice(0, -n).join('.'), nr = k => +k.split('.').pop();
 const film = x => x.pic, no = 'Untitled';
 const SHOW = [['date', 'Date', 'date'], ['city', 'City and country', 'text', 'For example: Berlin, Germany'], ['venue', 'Venue', 'text'], ['note', 'Together with, or festival', 'text', 'Can be left out'], ['tickets', 'Link to tickets', 'text', 'Can be left out']];
@@ -37,7 +39,7 @@ const nameOf = p => NAMES[p] ?? (exAt(p) >= 0 ? LISTS.exhibitions.title(C.exhibi
 function blocks(p) {
   const list = (k, title, o) => listBlock(k, title, o), photo = (k, whole) => faceBlock(k, whole);
   switch (p) {
-    case '': return [el('p', { className: 'hint' }, 'The front page is only the sea and your name. It moves by itself, so there is nothing to look after here.')];
+    case '': return [el('p', { className: 'hint' }, 'The front page is only the sea and your name. It moves by itself, so there is nothing to look after here. To make it look different, or to use another film, open the design.'), el('button', { className: 'plain', onclick: () => openView('design') }, 'Design')];
     case 'about': return [fields('about', [['text', 'About you', 'paras', 'An empty line starts a new paragraph'], ['mails', 'Email addresses', 'lines', 'One on each line'], ['booking', 'Booking', 'text', 'Also shown on the Tour page']]), list('about.links', 'Links'), photo('about.face')];
     case 'mr-silla': return [photo('silla.face', true), el('p', { className: 'hint' }, 'The words on this page lead to the four pages below.'), pageRows(['mr-silla/listen', 'mr-silla/videos', 'mr-silla/shows', 'mr-silla/photos'])];
     case 'mr-silla/listen': return [list('listen.players', 'Music'), list('listen.links', 'Links'), photo('listen.face')];
@@ -91,19 +93,19 @@ function reveal() {
 }
 const DRESS = `[data-k]{cursor:text}[data-k]:hover{outline:1px dashed #00f;outline-offset:3px}[data-k][contenteditable]{outline:1px solid #00f;outline-offset:3px;cursor:text;user-select:text;-webkit-user-select:text}[data-k]:empty::before{content:"\\2026"}.hole,.box,.leaf,.take,.on .take .face{cursor:pointer!important}.slit .hole:hover,.leaf:hover,.film button:hover{outline:2px solid #00f;outline-offset:-2px}.dates li[data-item]{cursor:pointer}.dates li.studio-on{outline:1px solid #00f;outline-offset:3px}.looking *{outline:0!important}`;
 function dress() {
-  const w = frame.contentWindow, d = frame.contentDocument; if (!w.location.href.startsWith(LIVE)) return; d.head.append(Object.assign(d.createElement('style'), { textContent: DRESS })); d.documentElement.classList.toggle('looking', looking());
+  const w = frame.contentWindow, d = frame.contentDocument; if (!w.location.href.startsWith(LIVE)) return; d.head.append(Object.assign(d.createElement('style'), { textContent: DRESS })); d.documentElement.classList.toggle('looking', looking() || !!view?.stay);
   d.addEventListener('click', pointed, true); d.addEventListener('keydown', keys, true); w.addEventListener('dragover', e => { if (targetList()) { e.preventDefault(); body.classList.add('over'); } }); w.addEventListener('drop', dropped);
   new MutationObserver(l => l.some(m => [...m.addedNodes].some(n => n.id === 'main')) && arrived()).observe(d.body, { childList: true }); arrived();
 }
 function arrived() {
   const w = frame.contentWindow, p = decodeURI(w.location.href.split(/[?#]/)[0].slice(LIVE.length)).replace(/\/$/, ''), moved = p !== path; path = p; history.replaceState(null, '', '#/' + p);
-  if (moved && hold === p) { if (item && !view) header(heading(), nameOf(path), back); } else if (moved) { leaving(); item = null; view = null; draw(); } if (moved) hold = null; setTimeout(reveal, 60);
+  if (moved && hold === p) { if (item && !view) header(heading(), nameOf(path), back); } else if (moved && view?.stay) bar(); else if (moved) { leaving(); item = null; view = null; draw(); } if (moved) hold = null; setTimeout(reveal, 60);
 }
 let hold = null; // the page we are on the way to with something already open in the panel
 const looking = () => document.body.classList.contains('look');
 /** a click on the page: a text can be written in, a work opens on the right. the menu and the strips work as always */
 function pointed(e) {
-  if (looking()) return; const t = e.target, w = frame.contentWindow; if (t.closest('[data-studio]')) return; if (t.closest('[contenteditable]')) { e.stopPropagation(); e.preventDefault(); return; }
+  if (looking() || view?.stay) return; const t = e.target, w = frame.contentWindow; if (t.closest('[data-studio]')) return; if (t.closest('[contenteditable]')) { e.stopPropagation(); e.preventDefault(); return; }
   const text = t.closest('[data-k]'), it = t.closest('[data-item]'), a = t.closest('a');
   if (!text && (t.closest('.corner,.strip,.scrub,.onward,.play,.more-on') || (a && !a.target && !a.matches('.take,.leaf') && a.origin === w.location.origin))) return;
   if (!text && !it && !a) return; e.preventDefault(); e.stopPropagation();
@@ -124,8 +126,8 @@ function inline(n) {
 function header(title, back, go) { top.replaceChildren(...(back ? [el('button', { className: 'up', onclick: go }, '‹ ' + back)] : []), el('h1', {}, title)); }
 const heading = () => { const o = listOf(up(item)).one; return o[0].toUpperCase() + o.slice(1); }, back = () => { leaving(); item = null; draw(); reveal(); };
 function draw() {
-  const y = body.scrollTop, was = body.dataset.view || '', now = `${path}|${item}|${view?.name || ''}`; body.classList.remove('over');
-  if (view) { header(view.title, 'Back', () => { view = null; draw(); }); body.replaceChildren(...view.draw()); }
+  const y = body.scrollTop, was = body.dataset.view || '', now = view?.stay ? view.name : `${path}|${item}|${view?.name || ''}`; if (!looking()) frame.contentDocument?.documentElement?.classList.toggle('looking', !!view?.stay); body.classList.remove('over');
+  if (view) { header(view.title, 'Back', () => { view = null; draw(); }); body.replaceChildren(...view.draw().filter(Boolean)); }
   else if (item && at(item)) { header(heading(), nameOf(hold ?? path), back); body.replaceChildren(...(up(item) === 'exhibitions' ? exhibition(item) : itemForm(item))); }
   else { const parent = path.includes('/') ? path.split('/')[0] : null; header(nameOf(path), parent ? nameOf(parent) : 'All pages', () => parent ? visit(parent) : openView('home')); body.replaceChildren(...blocks(path)); }
   body.scrollTop = was === now ? y : 0; body.dataset.view = now; $$('textarea', body).forEach(grow); bar();
@@ -225,9 +227,53 @@ const targetList = () => { if (view || looking()) return null; const l = $('[dat
 function dropped(e) { const l = targetList(); if (!e.dataTransfer?.files.length) return; e.preventDefault(); body.classList.remove('over'); if (l) addPictures(l, [...e.dataTransfer.files], path === 'design/posters' ? { kind: 'poster' } : null); }
 addEventListener('dragover', e => { e.preventDefault(); if (targetList()) body.classList.add('over'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) body.classList.remove('over'); }); addEventListener('drop', e => { e.preventDefault(); dropped(e); });
 
+/* ---------- the design: one choice changes every page ---------- */
+const setLook = (o, where) => { change(() => Object.assign(C.look, JSON.parse(JSON.stringify(o)))); if (where !== undefined && where !== path && !(where === 'design' && /^(design|art\/)/.test(path))) { hold = where; visit(where); } };
+/** a colour is being chosen: the page follows, and the whole search is one step to undo */
+let mixing; function tint(k, v) { if (typing !== k) { snap(); typing = k; } C.look[k] = v; touched(); clearTimeout(mixing); mixing = setTimeout(() => paint(true), 120); warn(); }
+function warn() { const n = $('.unread', body); if (!n) return; const L = C.look, p = L.screen === 'sea' ? '#3c474e' : L.paper || '#f1f0ea'; n.hidden = contrast(L.accent, p) >= 3; }
+const mini = (o, name) => { const L = { ...LOOK, ...o }, p = L.screen === 'sea' ? '#46525a' : L.paper || '#f1f0ea'; return el('i', { className: `mini m-${L.menu} s-${L.screen} ${L.name === 'large' ? 'huge' : ''} letters-${L.letters}`, style: `--p:${p};--a:${L.accent};--k:${L.ink || '#3345ed'};--w:${wordsOn(p)}`, 'aria-hidden': 'true' }, el('b', { className: 'f-' + L.title }, L.caps === 'yes' ? 'SIG' : 'Sig'), el('u'), el('s')); };
+const keepLook = name => C.looks.some(x => alike(x.look, C.look)) || C.looks.unshift({ name: name || 'Design from ' + new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), look: JSON.parse(JSON.stringify(C.look)) });
+const alike = (a, b) => JSON.stringify({ ...LOOK, ...a }) === JSON.stringify({ ...LOOK, ...b });
+function design() {
+  const L = C.look, ask = k => { const [q, list, where] = ASK[k]; return el('fieldset', { className: 'ask' }, el('legend', {}, q), list.map(([v, t]) => el('button', { type: 'button', className: /^(letters|title)$/.test(k) ? 'f-' + v : '', 'aria-pressed': String(L[k] === v), onclick: () => { setLook({ [k]: v }, where); $(`[data-ask="${k}-${v}"]`, body)?.focus(); }, 'data-ask': `${k}-${v}` }, t))); };
+  const colour = (k, q, auto, first) => el('div', { className: 'hue' }, el('span', {}, q), auto && el('button', { type: 'button', 'aria-pressed': String(!L[k]), onclick: () => setLook({ [k]: '' }) }, auto), el('label', { className: L[k] ? 'on' : '', style: `--c:${L[k] || first}` }, el('input', { type: 'color', value: L[k] || first, 'aria-label': q, oninput: e => { e.target.parentNode.style.setProperty('--c', e.target.value); e.target.parentNode.classList.add('on'); e.target.parentNode.parentNode.querySelector('[aria-pressed]')?.setAttribute('aria-pressed', 'false'); tint(k, e.target.value); }, onchange: () => { typing = null; draw(); } }))); 
+  setTimeout(warn);
+  return [el('p', { className: 'hint' }, 'Try anything. Walk around on the site to see it; visitors see nothing until you publish, and every step can be undone.'),
+    el('div', { className: 'block' }, el('h2', {}, 'Whole designs'), el('div', { className: 'wholes' }, WHOLE.map(([t, o]) => el('button', { 'aria-pressed': String(alike({ ...o, film: L.film }, L)), onclick: () => setLook({ ...LOOK, ...o, film: L.film }) }, mini(o), t))), el('button', { className: 'plain', onclick: () => setLook(surprise(L.film)) }, 'Surprise me')),
+    el('div', { className: 'block' }, el('h2', {}, 'Your designs'), el('button', { className: 'word', onclick: () => C.looks.some(x => alike(x.look, C.look)) ? toast('This design is already kept.') : change(() => keepLook()) }, '+ Keep the design as it is now'),
+      C.looks.length ? el('ul', { className: 'rows' }, C.looks.map((x, i) => el('li', {}, el('button', { className: 'go', onclick: () => setLook({ ...LOOK, ...x.look }) }, mini(x.look), el('span', {}, el('b', {}, x.name), alike(x.look, L) && el('small', {}, 'This one'))), el('button', { className: 'word quiet', 'aria-label': 'Remove ' + x.name, onclick: () => { change(() => C.looks.splice(i, 1)); toast('The design is removed.', 'Undo', undo); } }, 'Remove')))) : null,
+      !alike(L, site.look) && el('button', { className: 'word', onclick: () => setLook({ ...LOOK, ...site.look }) }, 'Back to the design on the site')),
+    el('div', { className: 'block' }, el('h2', {}, 'Colours'), colour('accent', 'Your name', '', '#0000ff'), colour('paper', 'Pages', 'Each its own', '#f1f0ea'), colour('ink', 'Behind the works', 'Each its own', '#3345ed'), el('p', { className: 'hint unread', hidden: true }, 'Your name is hard to read in this colour.'), el('p', { className: 'hint' }, 'All other words turn dark or light by themselves. Pages with a photograph of you keep the colour of its wall.')),
+    el('div', { className: 'block' }, el('h2', {}, 'Front page film'), el('p', { className: 'hint' }, L.film ? 'Your own film is there now.' : 'The sea is there now. The pattern behind all other pages is made from the same film.'), el('div', { className: 'words' }, el('button', { className: 'word', onclick: () => chooseFilm() }, 'Use another film'), L.film && el('button', { className: 'word', onclick: () => setLook({ film: null }, '') }, 'Back to the sea')), el('p', { className: 'hint' }, 'MP4, under 20 MB. It plays round and round without sound.')),
+    ...Object.keys(ASK).map(ask)];
+}
+function chooseFilm() { const i = el('input', { type: 'file', accept: 'video/mp4,video/quicktime' }); i.addEventListener('change', async () => { if (!i.files[0]) return; state('Getting the film ready'); try { const r = await frontFilm(i.files[0]); await ready(r); setLook({ film: r.film }, ''); toast('Your film is on the front page.', 'Undo', undo); } catch (e) { toast(e.message); } bar(); }); i.click(); }
+
+/* ---------- the password ---------- */
+function passwords(forgot) {
+  const box = el('div', {});
+  const show = (title, text, pw, next) => box.replaceChildren(el('h2', {}, title), el('p', { className: 'secret' }, pw), el('div', { className: 'words' }, el('button', { className: 'word', onclick: e => navigator.clipboard.writeText(pw).then(() => { e.target.textContent = 'Copied'; }, () => {}) }, 'Copy'), next && el('button', { className: 'word', onclick: next }, 'Another one')), ...text.filter(Boolean));
+  const turn = async (b, spare, pw) => {
+    b.disabled = true; b.textContent = 'One moment';
+    try {
+      const old = await store.key(), sealed = await seal(pw, store.token), now = spare ? { ...old, spare: sealed } : { ...sealed, ...(old.spare && { spare: old.spare }) }; await store.putKey(now);
+      if (!spare) { const known = await memory.get('lock'); if (known || spared) { await memory.set('before', known); await memory.set('lock', await lockFrom(pw, sealed)); } spared = false; }
+      show(spare ? 'The new spare password' : 'Your new password', [el('p', { className: 'hint', role: 'status' }, spare ? 'It is in use in about a minute. Give it to someone you trust. It is not shown again.' : 'It is in use in about a minute; the old one then stops working. Write it down, it is not shown again.')], pw);
+    } catch (e) { b.disabled = false; b.textContent = 'Try again'; if (e instanceof KeyError) return trouble(e); toast('The password was not changed: ' + e.message); }
+  };
+  const offer = spare => { const pw = newPassword(); show(spare ? 'A spare password' : 'A new password', [el('p', { className: 'hint' }, 'Write it down first. Nothing has changed yet.'), el('button', { className: 'big', onclick: e => turn(e.target, spare, pw) }, spare ? 'I have it, use it as the spare' : 'I have it, change my password'), !forgot && el('button', { className: 'plain', onclick: () => { view = null; openView('password'); } }, 'Keep it as it was')], pw, () => offer(spare)); };
+  if (forgot) { offer(false); return [el('p', { className: 'hint' }, 'You came in with the spare password. Here is a new one of your own; the spare stays as it is.'), box]; }
+  box.append(el('div', { className: 'block' }, el('h2', {}, 'Change the password'), el('p', { className: 'hint' }, 'You do not need the old one, as you are already inside. The studio makes the new one, because it has to be impossible to guess.'), el('button', { className: 'plain', onclick: () => offer(false) }, 'Make a new password')),
+    el('div', { className: 'block' }, el('h2', {}, 'If you forget it'), el('p', { className: 'hint' }, 'A spare password opens the studio on the day the real one is lost. Give it to someone you trust. A new spare replaces the one before.'), el('button', { className: 'plain', onclick: () => offer(true) }, 'Make a spare password')),
+    el('div', { className: 'block' }, el('h2', {}, 'If someone else has seen it'), el('p', { className: 'hint' }, 'Then a new password is not enough. Ask the person who set up the site to delete the key on GitHub and make a new one.'))); return [box];
+}
+
 /* ---------- views that cover the panel ---------- */
 const VIEWS = {
-  home: () => ({ title: 'Studio', draw: () => [el('p', { className: 'hint' }, (matchMedia('(max-width:820px)').matches ? 'Choose a page to change it.' : 'Click on anything on the page to change it.') + ' Nothing changes on the site until you publish.'), el('div', { className: 'block' }, el('h2', {}, 'Add something new'), el('div', { className: 'words' }, [['tour.shows', 'Show'], ['videos', 'Music video'], ['songs', 'Mr. Silla video'], ['exhibitions', 'Exhibition'], ['design', 'Design work'], ['photos', 'Photo']].map(([k, t]) => el('button', { className: 'word', onclick: () => add(k) }, '+ ' + t)))), el('div', { className: 'block' }, el('h2', {}, 'Pages'), pageRows(HOME)), el('div', { className: 'words' }, el('button', { className: 'word quiet', onclick: () => openView('history') }, 'Earlier versions'), !local && el('button', { className: 'word quiet', onclick: async () => { await memory.set('lock'); location.reload(); } }, 'Lock the studio'))] }),
+  home: () => ({ title: 'Studio', draw: () => [el('p', { className: 'hint' }, (matchMedia('(max-width:820px)').matches ? 'Choose a page to change it.' : 'Click on anything on the page to change it.') + ' Nothing changes on the site until you publish.'), el('div', { className: 'block' }, el('h2', {}, 'Add something new'), el('div', { className: 'words' }, [['tour.shows', 'Show'], ['videos', 'Music video'], ['songs', 'Mr. Silla video'], ['exhibitions', 'Exhibition'], ['design', 'Design work'], ['photos', 'Photo']].map(([k, t]) => el('button', { className: 'word', onclick: () => add(k) }, '+ ' + t)))), el('div', { className: 'block' }, el('h2', {}, 'Pages'), pageRows(HOME)), el('div', { className: 'block' }, el('h2', {}, 'How it looks'), el('p', { className: 'hint' }, 'Colours, letters, menu, backgrounds and how the works are shown.'), el('button', { className: 'plain', onclick: () => openView('design') }, 'Design')), el('div', { className: 'words' }, el('button', { className: 'word quiet', onclick: () => openView('history') }, 'Earlier versions'), !local && el('button', { className: 'word quiet', onclick: () => openView('password') }, 'Password'), !local && el('button', { className: 'word quiet', onclick: async () => { await memory.set('lock'); await memory.set('before'); location.reload(); } }, 'Lock the studio'))] }),
+  design: () => ({ title: 'Design', stay: true, draw: design }),
+  password: ({ forgot } = {}) => ({ title: 'Password', draw: () => passwords(forgot) }),
   film: ({ list, k }) => ({ title: k ? 'Use another film' : listOf(list).add, draw: () => {
     const say = el('p', { className: 'hint', role: 'status' }, 'The title and the picture come by themselves.'), input = el('input', { type: 'text', placeholder: 'https://', inputMode: 'url', autocapitalize: 'off', oninput: go }); let busy = false; setTimeout(() => input.focus(), 50);
     async function go() {
@@ -240,19 +286,19 @@ const VIEWS = {
     }
     return [el('label', {}, el('span', {}, 'Paste the link from YouTube or Vimeo'), input), say]; } }),
   publish: () => ({ title: 'Publish', draw: () => {
-    const ch = changes(); if (!ch.length) return [el('p', { className: 'hint' }, 'Everything you have done is already on the site.')];
-    return [el('p', { className: 'hint' }, ch.length === 1 ? 'This page will change:' : 'These pages will change:'), el('ul', { className: 'rows' }, ch.map(c => el('li', {}, el('button', { className: 'go', disabled: c.gone, onclick: () => { view = null; path === c.path ? draw() : visit(c.path); } }, el('span', {}, el('b', {}, c.name), el('small', {}, c.what)))))), el('br'), el('button', { className: 'big', onclick: publish }, 'Publish now'), el('button', { className: 'plain', onclick: () => { view = null; item = null; change(() => { const s = C.size; C = JSON.parse(JSON.stringify(site)); C.size = { ...s, ...C.size }; }); toast('The draft is now the same as the site.', 'Undo', undo); } }, 'Leave these changes out')]; } }),
+    const ch = changes(), both = ch.length > 1 && ch[0].look; if (!ch.length && plainly(C) !== plainly(site)) return [el('p', { className: 'hint' }, 'You have kept a design for later. Visitors do not see it, so there is nothing to publish.')]; if (!ch.length) return [el('p', { className: 'hint' }, 'Everything you have done is already on the site.')];
+    return [el('p', { className: 'hint' }, ch.length === 1 ? 'This will change:' : 'These will change:'), el('ul', { className: 'rows' }, ch.map(c => el('li', {}, el('button', { className: 'go', disabled: c.gone, onclick: () => { if (c.look) return openView('design'); view = null; path === c.path ? draw() : visit(c.path); } }, el('span', {}, el('b', {}, c.name), el('small', {}, c.what)))))), el('br'), el('button', { className: 'big', onclick: publish }, both ? 'Publish everything' : 'Publish now'), both && el('button', { className: 'plain', onclick: () => { change(() => { keepLook(); C.look = JSON.parse(JSON.stringify(site.look)); }, { redraw: false }); publish(); } }, 'Publish all but the new design'), both && el('p', { className: 'hint after' }, 'The new design is then kept for later, under Design.'), el('button', { className: 'plain', onclick: () => { view = null; item = null; change(() => { const s = C.size; const l = C.looks; C = JSON.parse(JSON.stringify(site)); C.size = { ...s, ...C.size }; C.looks = l; }); toast('The draft is now the same as the site.', 'Undo', undo); } }, 'Leave these changes out')]; } }),
   history: () => ({ title: 'Earlier versions', draw: () => { const box = el('div', {}, 'One moment');
-    store.history().then(list => box.replaceChildren(el('p', { className: 'hint' }, 'Choose one to see it here. The site itself does not change until you publish.'), el('ul', { className: 'rows' }, list.map((v, i) => el('li', {}, el('button', { className: 'go', onclick: async () => { const old = await store.text('content.json', v.sha); item = null; view = null; change(() => { old.size = { ...C.size, ...old.size }; old.faces = { ...C.faces, ...old.faces }; C = old; }); toast('This is how it was. Publish to keep it.', 'Undo', undo); } }, el('span', {}, el('b', {}, new Date(v.date).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + (i ? '' : ', on the site now')), el('small', {}, v.text)))))))).catch(trouble); return [box]; } }),
+    store.history().then(list => box.replaceChildren(el('p', { className: 'hint' }, 'Choose one to see it here. The site itself does not change until you publish.'), el('ul', { className: 'rows' }, list.map((v, i) => el('li', {}, el('button', { className: 'go', onclick: async () => { const old = await store.text('content.json', v.sha); item = null; view = null; change(() => { old.size = { ...C.size, ...old.size }; old.faces = { ...C.faces, ...old.faces }; old.looks = C.looks; C = whole(old); }); toast('This is how it was. Publish to keep it.', 'Undo', undo); } }, el('span', {}, el('b', {}, new Date(v.date).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + (i ? '' : ', on the site now')), el('small', {}, v.text)))))))).catch(trouble); return [box]; } }),
   trouble: ({ title, text, buttons }) => ({ title, draw: () => [el('p', { className: 'hint' }, text), ...buttons.map(([t, f], i) => el('button', { className: i ? 'plain' : 'big', onclick: f }, t))] }),
 };
 function openView(name, o = {}) { leaving(); view = { name, ...VIEWS[name](o) }; if (name !== 'film') item = null; draw(); if (name === 'home') $('.up', top)?.remove(); }
 
 /* ---------- saving happens by itself; publishing is a choice ---------- */
 let dirty = false, saving = false, timer, publishing = false, live = '';
-const main = s => s.slice(s.indexOf('<main'));
+const plainly = c => bare({ ...c, looks: 0 }), main = s => s.slice(s.indexOf('<main'));
 function changes() {
-  const a = render(site, SITE), b = render(C, SITE), out = [];
+  const a = render({ ...site, look: C.look }, SITE), b = render(C, SITE), out = []; if (JSON.stringify(site.look) !== JSON.stringify(C.look)) out.push({ look: true, name: 'The design', what: 'All pages' });
   for (const [p, x] of Object.entries(b)) if (!a[p]) out.push({ path: p, name: nameOf(p), what: 'New page' }); else if (main(a[p].html) !== main(x.html) || a[p].html.match(/data-bg="\w+"/)[0] !== x.html.match(/data-bg="\w+"/)[0]) out.push({ path: p, name: nameOf(p), what: p.includes('/') && NAMES[p.split('/')[0]] ? NAMES[p.split('/')[0]] : '' });
   for (const p of Object.keys(a)) if (!b[p]) out.push({ path: p, name: a[p].title, what: 'Taken away', gone: true }); return out;
 }
@@ -265,7 +311,7 @@ async function save() {
 }
 const state = (t, bad) => { const s = $('.state'); s.textContent = t; s.classList.toggle('bad', !!bad); };
 function bar() {
-  if (!C) return; const same = bare(C) === bare(site); $('[data-do=undo]').disabled = !past.length; $('[data-do=redo]').disabled = !future.length; $('.publish').disabled = publishing || same;
+  if (!C) return; const same = plainly(C) === plainly(site); $('[data-do=undo]').disabled = !past.length; $('[data-do=redo]').disabled = !future.length; $('.publish').disabled = publishing || same;
   if (failed) state('No connection. Trying again, please keep this open.', true); else if (publishing) state(live || 'Publishing'); else if (queue.length || running) state(`Saving pictures, ${queue.length + running} to go`); else if (dirty || saving) state('Saving'); else state(live || (same ? 'Everything is on the site' : 'Saved. Not on the site yet'));
 }
 function trouble(e) {
@@ -296,17 +342,19 @@ $('.back-to').addEventListener('click', () => look(false));
 addEventListener('beforeunload', e => { if (dirty || saving || queue.length || running) e.preventDefault(); });
 
 /* ---------- the door ---------- */
+let spared = false; // opened with the spare password
 async function key() {
-  if (local) return ''; const got = await fetch('key.json', { cache: 'no-store' }); if (got.status === 404) throw new Error('The studio has no key yet. The person who sets up the site makes it, together with the password.'); const sealed = await got.json(), known = await memory.get('lock'); if (known) try { return await unseal(known, sealed); } catch { await memory.set('lock'); }
+  if (local) return ''; const got = await fetch('key.json', { cache: 'no-store' }); if (got.status === 404) throw new Error('The studio has no key yet. The person who sets up the site makes it, together with the password.'); const sealed = await got.json(), known = [await memory.get('lock'), await memory.get('before')].filter(Boolean); // just after a new password the old key can still be online for a minute
+  for (const l of known) try { return await unseal(l, sealed); } catch {} if (known.length) { await memory.set('lock'); await memory.set('before'); }
   const door = $('.door'); door.hidden = false; door.password.focus();
-  return new Promise(ok => door.addEventListener('submit', async e => { e.preventDefault(); const say = $('[role=alert]', door), b = $('button', door); b.disabled = true; say.textContent = ''; try { const lock = await lockFrom(door.password.value, sealed), t = await unseal(lock, sealed); if (door.stay.checked) await memory.set('lock', lock); door.hidden = true; ok(t); } catch { say.textContent = 'That is not the password.'; door.password.select(); } b.disabled = false; }));
+  return new Promise(ok => door.addEventListener('submit', async e => { e.preventDefault(); const say = $('[role=alert]', door), b = $('button', door); b.disabled = true; say.textContent = ''; try { let t, lock = await lockFrom(door.password.value, sealed); try { t = await unseal(lock, sealed); if (door.stay.checked) await memory.set('lock', lock); } catch (x) { if (!sealed.spare) throw x; t = await unseal(await lockFrom(door.password.value, sealed.spare), sealed.spare); spared = true; } door.hidden = true; ok(t); } catch { say.textContent = 'That is not the password.'; door.password.select(); } b.disabled = false; }));
 }
 async function begin() {
   store = new Store(local ? new URL('../_github/local/site', location.href).href : 'https://api.github.com/repos/' + REPO, await key());
   if (!navigator.serviceWorker || !window.caches) throw new Error('This browser window cannot show the draft. A private window can be the reason; please use an ordinary one.');
   await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; await caches.delete('silla-draft'); cache = await caches.open('silla-draft');
-  const got = await store.load(); site = got.site; C = got.draft || JSON.parse(JSON.stringify(site)); if (got.draft) C.size = { ...site.size, ...C.size };
-  await Promise.all(Object.keys(store.files).map(async p => { const b = await store.file(p); if (b) await cache.put(LIVE + p, new Response(b, { headers: { 'Content-Type': { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' }[p.split('.').pop()] || 'image/jpeg' } })); }));
-  const want = decodeURI(location.hash.slice(2)); await paint(false); path = pages[want] ? want : ''; frame.addEventListener('load', dress); frame.src = LIVE + (path && path + '/'); document.body.classList.remove('shut'); if (path) draw(); else openView('home');
+  const got = await store.load(); site = whole(got.site); C = got.draft ? whole(got.draft) : JSON.parse(JSON.stringify(site)); if (got.draft) C.size = { ...site.size, ...C.size };
+  await Promise.all(Object.keys(store.files).map(async p => { const b = await store.file(p); if (b) await cache.put(LIVE + p, new Response(b, { headers: { 'Content-Type': { jpg: 'image/jpeg', mp4: 'video/mp4', webp: 'image/webp', png: 'image/png' }[p.split('.').pop()] || 'image/jpeg' } })); }));
+  const want = decodeURI(location.hash.slice(2)); await paint(false); path = pages[want] ? want : ''; frame.addEventListener('load', dress); frame.src = LIVE + (path && path + '/'); document.body.classList.remove('shut'); if (spared) openView('password', { forgot: true }); else if (path) draw(); else openView('home');
 }
 begin().catch(e => { console.error(e); $('.panel footer').hidden = true; document.body.classList.remove('shut'); header('The studio could not open'); body.replaceChildren(el('p', { className: 'hint' }, e instanceof KeyError ? 'The key no longer works. Please ask the person who set up the site for a new one.' : e.message), el('button', { className: 'big', onclick: () => location.reload() }, 'Try again')); });

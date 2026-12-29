@@ -1,0 +1,83 @@
+/* The choices under Design in the studio. Every class here is a step away from the first design, which is site.css alone. */
+/* letters. Work and Jost come with the site; the others are the ones the visitor has */
+.letters-work{font-family:Work,Arial,sans-serif;font-weight:600}
+.letters-times{font-family:"Times New Roman",Times,Tinos,serif;--big:1.1}
+.letters-courier{font-family:"Courier New",Courier,Cousine,monospace;letter-spacing:-.03em}
+.letters-helvetica{font-family:Helvetica,Arial,Arimo,sans-serif}
+.title-jost .name{font-family:Jost,Futura,sans-serif;font-weight:500}
+.title-times .name{font-family:"Times New Roman",Times,Tinos,serif;font-weight:400;letter-spacing:-.02em}
+.title-courier .name{font-family:"Courier New",Courier,Cousine,monospace;font-weight:700;letter-spacing:-.05em}
+.title-helvetica .name{font-family:Helvetica,Arial,Arimo,sans-serif;font-weight:700;letter-spacing:-.03em}
+.caps-no .name{text-transform:none}
+html:has(.size-small){font-size:14.5px}html:has(.size-large){font-size:19px}html:has(.letters-times:not(.size-small,.size-large)){font-size:17.5px}
+@media(min-width:821px) and (min-height:621px){.size-large .head,.letters-times .head{top:396px}}
+
+/* the name, large over the front page */
+.name-large.home .name{position:fixed;left:var(--pad);bottom:.16em;margin:0;font-size:min(13.6vw,27vh);line-height:.86;letter-spacing:-.045em}
+@media(min-width:821px){.name-large.home .m{margin-top:22px}}
+@media(max-width:820px){.name-large.home .name{font-size:13.6vw;bottom:.3em}.name-large.home .name br{display:inline}}
+
+@media(min-width:821px){
+ /* menu in a row at the top: the pages get the whole width */
+ .menu-top,.menu-word{--side:var(--pad);--top:112px;--low:104px}
+ :is(.menu-top,.menu-word):not(.home.name-large) .name br{display:none}
+ .menu-top .corner{right:0;display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding-right:var(--pad)}
+ .menu-top.home.name-large .corner{justify-content:flex-start;padding-left:var(--pad)}
+ .menu-top .name{white-space:nowrap}
+ .menu-top .m{display:flex;gap:clamp(12px,2.1vw,34px);margin-top:12px}
+ .menu-top .m>li{width:auto;padding:0;display:block}.menu-top .m>li::after{display:none}.menu-top .m>li>a{white-space:nowrap}
+ .menu-top .m ul{left:0;top:100%!important;width:290px;margin:0;padding:4px 0 40px}.menu-top .m>li:nth-last-child(-n+2) ul{left:auto;right:0;width:230px}
+ .menu-top .m ul a{transform:translateY(-8px)}.menu-top .m .open ul a{transform:none}.menu-top .m ul.many a{padding:5px 0}
+
+ /* only the word Menu: it opens a page with everything on it */
+ .menu-word .corner{right:0}
+ .menu-word .burger{display:block;position:fixed;z-index:3;right:var(--pad);top:14px;padding:9px 0}
+ .menu-word .m{position:fixed;inset:0;margin:0;padding:17vh var(--pad) 40px;display:grid;grid-template-columns:repeat(3,1fr);gap:5vh 32px;align-content:start;overflow-y:auto;visibility:hidden}
+ .menu-word .full .m{visibility:visible;background:color-mix(in srgb,var(--paper) 84%,transparent)}.menu-word[data-bg=sea] .full .m{background:none}
+ .menu-word .m>li{display:block;width:auto;padding:0;pointer-events:auto}.menu-word .m>li::after{display:none}
+ .menu-word .m>li>a{font-size:clamp(1.5rem,2.7vw,2.7rem);line-height:1.1;padding:4px 0 8px;width:auto;opacity:0;transform:translateY(12px)}
+ .menu-word .m ul{position:static;width:auto;margin:0;padding:0;visibility:inherit}.menu-word .m ul a{padding:3px 0;opacity:0;transform:none}.menu-word .m ul.many{columns:2;column-gap:20px}
+ .menu-word .full .m a{opacity:1;transform:none;transition:opacity .5s,transform .7s cubic-bezier(.2,.75,.15,1)}
+ body.menu-word:has(.full) main{opacity:0;pointer-events:none}
+
+ /* without a column on the left, titles stand above and captions below */
+ :is(.menu-top,.menu-word) .head{position:absolute;top:72px;width:auto;right:var(--pad)}:is(.menu-top,.menu-word) .head :is(h1,p){display:inline}:is(.menu-top,.menu-word) .head p{margin-left:.9em}
+ :is(.menu-top,.menu-word).stage .head{position:fixed}
+ :is(.menu-top,.menu-word) .work figcaption{width:min(420px,38vw);bottom:22px;max-height:76px;overflow:hidden}
+ :is(.menu-top,.menu-word) .strip{left:calc(var(--pad) + min(450px,40vw))}
+ :is(.menu-top,.menu-word) .low{margin-top:128px;--rest:280px}:is(.menu-top,.menu-word) .low.short{--rest:360px}:is(.menu-top,.menu-word) .low .slit{scroll-margin-top:128px}
+}
+
+/* all works at once: rows of equal height, every work whole and in its order */
+.sheet{padding:var(--top) var(--pad) 90px var(--side)}
+.works-grid .sheet{display:flex;flex-wrap:wrap;gap:34px 22px;align-items:flex-start}.works-grid .sheet::after{content:"";flex:999 1 0}
+.works-grid .sheet figure{flex:var(--a) 1 calc(var(--a)*250px);max-width:calc(var(--a)*420px)}
+.sheet figure{scroll-margin-top:var(--top)}.sheet img{width:100%;height:auto}.nearer{display:block;width:100%;cursor:zoom-in}
+.sheet figcaption{padding-top:9px;line-height:1.32;max-width:33em}
+.works-grid .sheet .near{position:fixed;inset:0;z-index:8;max-width:none;display:flex;flex-direction:column;padding:26px var(--pad) 22px;background:var(--paper)}[data-bg=sea].works-grid .sheet .near{background:#1d2428}
+.near .nearer{flex:1;min-height:0;cursor:zoom-out}.near img{width:100%;height:100%;object-fit:contain}.near figcaption{flex:none;max-width:none}
+/* one under the other */
+.works-roll .sheet figure+figure{margin-top:11vh}.works-roll .sheet img{width:auto;max-width:100%;max-height:calc(100svh - 120px)}
+
+@media(min-width:821px){
+ /* art, one large picture under the other */
+ .art-rows .wall{display:block}.art-rows .wall>div+div,.art-rows .hang+.hang{margin-top:9vh}
+ .art-rows .hang{width:min(100%,calc((100vh - 190px)*var(--a)))}.art-rows .hang figcaption{font-size:1.2rem;height:auto}
+ /* art as a list of names; the picture comes when the hand is on a name */
+ .art-names .wall{display:block;padding-bottom:60px}.art-names .hang+.hang,.art-names .wall>div+div{margin-top:0}
+ .art-names .hang figcaption{height:auto;padding:0 0 22px;overflow:visible;width:max-content;max-width:52vw}.art-names .hang figcaption>a{font-size:clamp(1.7rem,3.7vw,4rem);line-height:1.06}
+ .art-names .scrub{display:none}.art-names .which{display:none}
+ .art-names .leaf{position:fixed;z-index:-1;right:var(--pad);bottom:var(--pad);width:min(42vw,calc((100vh - 170px)*var(--a)));opacity:0;transition:opacity .5s;pointer-events:none}
+ .art-names .wall:not(:has(.hang:hover,.hang:focus-within)) div:first-child .hang:first-child .leaf,.art-names .hang:is(:hover,:focus-within) .leaf{opacity:1}
+
+ /* films without the narrow openings */
+ .films-grid .slits,.films-roll .slits{height:auto;margin-top:var(--top);margin-bottom:80px;display:grid;gap:46px 24px;align-items:start}
+ .films-grid .slits{grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))}.films-roll .slits{gap:10vh;width:min(100vw - var(--side) - var(--pad),(100vh - 200px)*1.78)}
+ :is(.films-grid,.films-roll) .slit{width:auto;height:auto;box-shadow:none;scroll-margin-top:var(--top)}
+ :is(.films-grid,.films-roll) .hole{height:auto;aspect-ratio:16/9}:is(.films-grid,.films-roll) .hole img{left:0;transform:none;width:100%;min-width:0;object-fit:contain;object-position:left bottom}
+ :is(.films-grid,.films-roll) .slit :is(video,iframe){height:auto;aspect-ratio:16/9}
+ :is(.films-grid,.films-roll) .slits .slit .cap{position:static;visibility:visible;opacity:1;width:auto;max-width:33em;padding:9px 0 0;font-size:1rem}:is(.films-grid,.films-roll) .slits .slit .told{display:block}
+ :is(.films-grid,.films-roll) .under{margin-top:0}
+}
+@media(max-width:820px){.sheet{padding-top:var(--top)}.works-grid .sheet{gap:22px 12px}.works-grid .sheet figure{flex-basis:calc(var(--a)*150px);max-width:100%}.works-grid .sheet figcaption{font-size:.9rem}}
+@media(min-width:821px) and (max-width:1000px){.menu-top .m{gap:11px;font-size:14.5px}}

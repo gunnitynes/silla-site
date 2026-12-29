@@ -3,7 +3,7 @@
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const root = document.documentElement, body = document.body, vid = $('#sea video'), cv = $('#sea canvas');
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-vid.src = vid.dataset[Math.min(innerWidth, innerHeight) < 700 ? 'small' : 'big'];
+const film = v => new URL(v.dataset[Math.min(innerWidth, innerHeight) < 700 ? 'small' : 'big'], v.base || location.href).href; vid.src = film(vid);
 const run = () => { if (still) vid.pause(); else vid.play().catch(() => {}); };
 run(); addEventListener('pointerdown', () => { if (vid.paused) run(); }, { passive: true });
 
@@ -116,15 +116,16 @@ function draw(t) {
 
   // the ground
   const e = 1 - Math.exp(-dt * 5); soft = soft.map((x, i) => hand[i] < -900 ? -999 : x < -900 ? hand[i] : x + (hand[i] - x) * e);
-  let G; try { G = groundProgram(ground); } catch (err) { console.warn(err); giveUp(); return; }
+  const own = GROUNDS[ground], look = body.dataset; let G; try { G = groundProgram(own.paper && GROUNDS[look.screen] ? look.screen : ground); } catch (err) { console.warn(err); giveUp(); return; }
   if (!blank) { const c = document.createElement('canvas'); c.width = c.height = 1; blank = texture(c); }
   const P = makePool(pool, W, H, G.scale * Math.min(1, (tone ? 2 : 1.5) / d)); gl.bindFramebuffer(gl.FRAMEBUFFER, P.fb); gl.viewport(0, 0, P.w, P.h); gl.disable(gl.BLEND); gl.useProgram(G.p);
-  gl.uniform1i(G.u('v'), 0); gl.uniform1i(G.u('t'), 1); gl.uniform2f(G.u('R'), innerWidth, H / d); gl.uniform2f(G.u('M'), ...soft); gl.uniform2f(G.u('vs'), vid.videoWidth, vid.videoHeight); gl.uniform1f(G.u('T'), T); gl.uniform1f(G.u('S'), 1);
+  gl.uniform1i(G.u('v'), 0); gl.uniform1i(G.u('t'), 1); gl.uniform2f(G.u('R'), innerWidth, H / d); gl.uniform2f(G.u('M'), ...soft); gl.uniform2f(G.u('vs'), vid.videoWidth, vid.videoHeight); gl.uniform1f(G.u('T'), T); gl.uniform1f(G.u('S'), /(menu|works|films)-/.test(body.className) ? .55 : 1);
+  gl.uniform2f(G.u('lv'), ...(vid.dataset.levels || '.27,.52').split(',').map(Number)); if (own.paper) { gl.uniform3f(G.u('PAPER'), ...(look.paper ? rgb(look.paper) : own.paper)); gl.uniform3f(G.u('INK'), ...(look.ink ? rgb(look.ink) : own.ink)); }
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blank);
   calm += ((away() ? 1 : 0) - calm) * (1 - Math.exp(-dt * 5));
   if (tone) { const w = works[shown], to = w?.face && w.img.dataset.tone ? rgb(w.img.dataset.tone) : rgb(body.dataset.tone); tone = tone.map((x, i) => x + (to[i] - x) * (1 - Math.exp(-dt * 4))); gl.uniform3f(G.u('tone'), ...tone); }
   if (ground === 'flat') gl.uniform1f(G.u('calm'), calm);
-  if (ground === 'sea') gl.uniform1f(G.u('calm'), calm), drops.forEach((p, i) => gl.uniform3f(G.u(`dr[${i}]`), ...p));
+  if (ground === 'sea') gl.uniform1f(G.u('calm'), calm), gl.uniform1f(G.u('deep'), body.matches('.home') ? 0 : 1), gl.uniform1f(G.u('own'), vid.dataset.levels ? 1 : 0), drops.forEach((p, i) => gl.uniform3f(G.u(`dr[${i}]`), ...p));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
   if (tone) {
@@ -153,12 +154,13 @@ addEventListener('pointermove', e => {
 addEventListener('pointerdown', e => { if (!still) { hand = [e.clientX, e.clientY]; drop(e.clientX, e.clientY); } }, { passive: true });
 
 /* ---------- the menu ---------- */
-const wide = () => innerWidth > 820; let intent, open = null;
+const wide = () => innerWidth > 820, side = () => wide() && !body.matches('.menu-word'), opens = () => wide() && !/films-/.test(body.className); // side: the menu folds out beside its words. opens: films are narrow openings
+ let intent, open = null;
 function unfold(li) {
   clearTimeout(intent); if (li && !$('ul', li)) li = null; if (li === open) return; open = li;
   $$('#menu .m>li').forEach(x => { x.classList.toggle('open', x === li); $('.more', x)?.setAttribute('aria-expanded', x === li); });
-  $('#menu').classList.toggle('out', !!li && wide());
-  if (li && wide()) { const u = $('ul', li); u.style.top = Math.min(0, innerHeight - 6 - li.getBoundingClientRect().top - u.offsetHeight + 20) + 'px'; }
+  $('#menu').classList.toggle('out', !!li && side());
+  if (li && side()) { const u = $('ul', li); u.style.top = Math.min(0, innerHeight - 6 - li.getBoundingClientRect().top - u.offsetHeight + 20) + 'px'; }
 }
 const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
 // a chosen word closes the menu, and it stays closed until the hand has left that word
@@ -166,14 +168,14 @@ let hush = '', px = 0, toward = false;
 const key = li => li?.firstElementChild.textContent || '';
 addEventListener('pointermove', e => { toward = e.clientX > px; px = e.clientX; }, { passive: true });
 addEventListener('pointerover', e => {
-  if (!wide() || e.pointerType !== 'mouse') return; const li = e.target.closest?.('.m>li'); clearTimeout(intent);
+  if (!side() || e.pointerType !== 'mouse') return; const li = e.target.closest?.('.m>li'); clearTimeout(intent);
   if (hush && key(li) === hush) return; hush = '';
   if (li) { if (li !== open) intent = setTimeout(() => unfold(li), open ? (toward ? 340 : 110) : 90); } else if (open) intent = setTimeout(() => unfold(null), 320);
 });
-document.documentElement.addEventListener('pointerleave', () => { hand = [-999, -999]; if (wide()) intent = setTimeout(() => unfold(null), 260); });
-addEventListener('focusin', e => { if (!wide() || !e.target.matches(':focus-visible')) return; unfold(e.target.closest('.m>li')); });
+document.documentElement.addEventListener('pointerleave', () => { hand = [-999, -999]; if (side()) intent = setTimeout(() => unfold(null), 260); });
+addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visible')) return; unfold(e.target.closest('.m>li')); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#menu.full')) phone(false); else unfold(null); } });
-addEventListener('resize', () => { if (wide() && $('#menu.full')) phone(false); });
+addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); });
 
 /* ---------- films: one opens at a time ---------- */
 let wait;
@@ -186,15 +188,15 @@ function widen(x) {
 let over = null, mx = -1, my = -1;
 const writing = () => !!document.activeElement?.isContentEditable; // in the studio a text is being written
 addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse' || !wide() || writing() || (e.clientX === mx && e.clientY === my)) return; mx = e.clientX; my = e.clientY;
+  if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; mx = e.clientX; my = e.clientY;
   const x = e.target.closest?.('.slit') || null; if (x === over && !(x && !x.matches('.open'))) return; if (x !== over) { clearTimeout(wait); wait = 0; } over = x;
   if (x && !wait && !x.matches('.open') && !$('.slit video,.slit iframe')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.slit video,.slit iframe')) widen(x); }, 90);
 }, { passive: true });
-addEventListener('focusin', e => { if (wide() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
+addEventListener('focusin', e => { if (opens() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
 // some rows close again when the hand has left (never while a film plays)
 let shut;
 addEventListener('pointerover', e => {
-  const f = $('.slits.closed.live'); if (e.pointerType !== 'mouse' || !wide() || !f) return; clearTimeout(shut);
+  const f = $('.slits.closed.live'); if (e.pointerType !== 'mouse' || !opens() || !f) return; clearTimeout(shut);
   if (!f.contains(e.target)) shut = setTimeout(() => { if ($('video,iframe', f) || writing()) return; $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); over = null; }, 600);
 });
 
@@ -216,9 +218,16 @@ addEventListener('pointermove', e => { const b = scrubbing || (e.pointerType ===
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { scrubbing = null; });
 addEventListener('keydown', e => { const b = e.target.closest?.('.scrub'), d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (b && d) { e.preventDefault(); leaf(b, +b.getAttribute('aria-valuenow') - 1 + d); } });
 
+/* ---------- all works at once: a click brings one near, another click puts it back ---------- */
+function near(f) {
+  const was = $('.near'); if (was) was.classList.remove('near'); const on = f && f !== was; root.classList.toggle('held', !!on); if (!on) return;
+  f.classList.add('near'); const i = $('img', f), u = $('.nearer', f).dataset.big, p = new Image(); p.onload = () => { i.src = p.src; }; p.src = u;
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') near(null); });
+
 /* ---------- moving about ---------- */
 const jump = i => { const s = works.filter(w => w.sec); if (s.length) s[(i + s.length) % s.length].sec.scrollIntoView({ behavior: 'instant' }); };
-addEventListener('keydown', e => { if (e.altKey || e.metaKey || e.ctrlKey || /VIDEO|INPUT/.test(e.target.tagName) || writing() || away()) return; const row = $('.slits'); if (row && wide() && /^Arrow(Left|Right)$/.test(e.key)) { const l = $$('.slit', row), i = l.findIndex(x => x.matches('.open')); e.preventDefault(); widen(l[(i + (e.key === 'ArrowRight' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length]); return; } if (shown < 0) return; if (e.key === 'ArrowRight') { e.preventDefault(); jump(shown + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); jump(shown - 1); } });
+addEventListener('keydown', e => { if (e.altKey || e.metaKey || e.ctrlKey || /VIDEO|INPUT/.test(e.target.tagName) || writing() || away()) return; const row = $('.slits'); if (row && opens() && /^Arrow(Left|Right)$/.test(e.key)) { const l = $$('.slit', row), i = l.findIndex(x => x.matches('.open')); e.preventDefault(); widen(l[(i + (e.key === 'ArrowRight' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length]); return; } if (shown < 0) return; if (e.key === 'ArrowRight') { e.preventDefault(); jump(shown + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); jump(shown - 1); } });
 function start(b) {
   let el; const box = b.closest('.box,.film,.slit'), had = [...box.children].filter(n => !n.matches('.cap'));
   if (b.dataset.film) { el = document.createElement('video'); el.controls = el.autoplay = el.playsInline = true; el.src = b.dataset.film; }
@@ -230,9 +239,10 @@ function start(b) {
 }
 addEventListener('click', e => {
   const b = e.target.closest('button'), a = e.target.closest('a'), x = e.target.closest('.slit');
-  if (x && wide() && !x.matches('.open')) { e.preventDefault(); widen(x); return; }
+  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x); return; }
   if (b) {
     if (b.matches('.next')) jump(shown + 1);
+    else if (b.matches('.nearer')) near(b.closest('figure'));
     else if (b.matches('.burger')) phone(!$('#menu.full'));
     else if (b.matches('.more')) { const li = b.closest('li'); unfold(li === open ? null : li); }
     else if (b.dataset.film || b.dataset.embed) start(b);
@@ -240,13 +250,13 @@ addEventListener('click', e => {
     return;
   }
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || a.target || a.hasAttribute('download') || a.origin !== location.origin) return;
-  if (a.pathname === location.pathname && a.hash) { const s = $(a.hash); if (s) { e.preventDefault(); if (wide() && a.closest('#menu')) hush = key(a.closest('.m>li')); phone(false); if (wide()) widen(s.closest('.slit')); s.scrollIntoView({ behavior: 'instant' }); history.replaceState(history.state, '', a.hash); } return; }
-  e.preventDefault(); if (wide() && tapped === 'touch' && a.parentElement.matches('.m>li') && $('ul', a.parentElement) && a.parentElement !== open) { unfold(a.parentElement); return; }
-  if (wide() && a.closest('#menu')) { hush = key(a.closest('.m>li')); unfold(null); }
+  if (a.pathname === location.pathname && a.hash) { const s = $(a.hash); if (s) { e.preventDefault(); if (side() && a.closest('#menu')) hush = key(a.closest('.m>li')); phone(false); if (opens()) widen(s.closest('.slit')); s.scrollIntoView({ behavior: 'instant' }); history.replaceState(history.state, '', a.hash); } return; }
+  e.preventDefault(); if (side() && tapped === 'touch' && a.parentElement.matches('.m>li') && $('ul', a.parentElement) && a.parentElement !== open) { unfold(a.parentElement); return; }
+  if (side() && a.closest('#menu')) { hush = key(a.closest('.m>li')); unfold(null); }
   if (a.pathname === location.pathname && !a.hash) { phone(false); scrollTo({ top: 0, behavior: 'instant' }); return; }
   go(a.href, true);
 });
-let tapped = ''; addEventListener('pointerdown', e => { tapped = e.pointerType; if (wide() && open && !e.target.closest?.('#menu')) unfold(null); }, true);
+let tapped = ''; addEventListener('pointerdown', e => { tapped = e.pointerType; if (side() && open && !e.target.closest?.('#menu')) unfold(null); }, true);
 history.scrollRestoration = 'manual';
 let trip = 0, here = location.pathname;
 addEventListener('refresh', () => go(location.href, false, scrollY, true)); // the studio: the same page, with new words
@@ -257,7 +267,8 @@ async function go(url, push, y = 0, quiet = false) {
   if (f) { const i = new Image(); i.src = new URL(f.dataset.src, new URL(url, location.href)).href; await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); }
   if (n !== trip) return; if (!$('main', doc)) { location.href = url; return; }
   if (push) { history.replaceState({ y: scrollY }, ''); history.pushState({ y: 0 }, '', url); }
-  here = location.pathname; document.title = doc.title; body.className = doc.body.className; body.dataset.bg = doc.body.dataset.bg; body.style.cssText = doc.body.style.cssText; if (doc.body.dataset.tone) body.dataset.tone = doc.body.dataset.tone; else delete body.dataset.tone; root.classList.remove('held'); open = null; clearTimeout(intent);
+  here = location.pathname; document.title = doc.title; body.className = doc.body.className; body.style.cssText = doc.body.style.cssText; for (const k of Object.keys(body.dataset)) delete body.dataset[k]; Object.assign(body.dataset, doc.body.dataset);
+  const sea = $('#sea video', doc); sea.base = new URL(url, location.href).href; if (film(sea) !== vid.src) { vid.poster = new URL(sea.getAttribute('poster'), sea.base).href; delete vid.dataset.levels; Object.assign(vid.dataset, sea.dataset); vid.src = film(sea); run(); } root.classList.remove('held'); open = null; clearTimeout(intent);
   for (const s of ['.corner', 'main']) $(s).replaceWith(document.adoptNode($(s, doc)));
   root.classList.remove('come'); void root.offsetWidth; if (!quiet) root.classList.add('come');
   page(); if (quiet) poured = 1.001; const to = location.hash && $(location.hash); if (to && !y) to.scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: y, behavior: 'instant' }); if (!quiet) $('main').focus({ preventScroll: true });
@@ -270,7 +281,7 @@ function tour() {
   for (const ul of [next, past]) { let year = ''; $$('li', ul).forEach(li => { const y = $('time', li).dateTime.slice(0, 4); $('b', li).textContent = y === year ? '' : y; year = y; }); }
   $('.none').hidden = !!$('li', next);
 }
-function page() { shown = -2; tour(); gather(); const f = $('.slits'); if (f && wide()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
+function page() { shown = -2; tour(); gather(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
 page(); requestAnimationFrame(draw);
 if (!body.dataset.tone) addEventListener('load', () => setTimeout(() => { const l = $('.m a[href$="mr-silla/"]'); if (l) new Image().src = new URL('../img/face/whole.webp', l.href).href; }, 1500));
 })();

@@ -1,6 +1,6 @@
 /* The grounds: what each part of the site rests on. One sea, and every section prints it in its own ink with its own screen. */
 const GROUND_COMMON = `precision highp float;
-varying vec2 u;uniform vec2 R,M,vs;uniform float T,S;uniform sampler2D v,t;
+varying vec2 u;uniform vec2 R,M,vs;uniform float T,S;uniform vec2 lv;uniform sampler2D v,t;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec2 h2(vec2 p){return vec2(h1(p),h1(p+17.7));}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -12,20 +12,30 @@ float L(vec3 c){return dot(c,vec3(.3,.6,.1));}
 const GROUND_MAIN = `void main(){vec2 p=vec2(u.x,1.-u.y)*R;vec2 q=(p-R*.5)/R.y;gl_FragColor=vec4(ground(p,q),1.);}`;
 /* one ink on paper. mark() says how the sea is cut into marks: 0 is bare paper, 1 is ink */
 const PRINT = `
-float sea(vec2 o){return smoothstep(.27,.52,L(texture2D(v,at(o)).rgb));}
+float sea(vec2 o){return smoothstep(lv.x,lv.y,L(texture2D(v,at(o)).rgb));}
 float quiet(float x){return R.x>820.?mix(.30,1.,smoothstep(110.,430.,x)):.62;}
 float still(float x){return R.x>820.?mix(.24,1.,smoothstep(190.,860.,x)):.55;}
 float dots(vec2 p,float z,vec2 a,float big,float w){vec2 g=mat2(a.x,a.y,-a.y,a.x)*p/z,id=floor(g)+.5,o=mat2(a.x,-a.y,a.y,a.x)*(id*z);
  return smoothstep(.75/z,-.75/z,length(g-id)-mix(big,.04,sea(o))*w);}
 `;
-const INKED = `vec3 ground(vec2 p,vec2 q){vec3 paper=PAPER+(n(p*.7)-.5)*.016;return mix(paper,INK,mark(p,q)*.5);}`;
-const print = (paper, ink, mark) => ({ scale: 1, light: 1, shadow: .22, code: `#define PAPER vec3(${paper})\n#define INK vec3(${ink})\n` + PRINT + mark + INKED });
+const INKED = `vec3 ground(vec2 p,vec2 q){vec3 paper=PAPER+(n(p*.7)-.5)*.016;return mix(paper,INK,mark(p,q)*.5*S);}`;
+const print = (paper, ink, mark) => ({ scale: 1, light: 1, shadow: .22, paper: paper.split(',').map(Number), ink: ink.split(',').map(Number), code: 'uniform vec3 PAPER,INK;' + PRINT + mark + INKED });
+/* other ways to print, for all pages at once (chosen in the studio, under Design). the colours still come from the page */
+const screen = mark => ({ scale: 1, light: 1, shadow: .22, code: 'uniform vec3 PAPER,INK;' + PRINT + mark + INKED });
 const GROUNDS = {
+large: screen(`
+float mark(vec2 p,vec2 q){return dots(p,24.,vec2(.927,.375),.45,still(p.x));}`),
+squares: screen(`
+float mark(vec2 p,vec2 q){float z=30.;vec2 id=floor(p/z)+.5,g=abs(p/z-id);return (1.-sea(id*z))*still(id.x*z)*.8*step(max(g.x,g.y),.5-1./z);}`),
+water: screen(`
+float mark(vec2 p,vec2 q){return (1.-sea(p))*still(p.x)*.8;}`),
+plain: screen(`
+float mark(vec2 p,vec2 q){return 0.;}`),
 /* the sea itself, answering the hand */
-sea: { scale: 1, light: 0, code: `uniform vec3 dr[6];uniform float calm;
+sea: { scale: 1, light: 0, code: `uniform vec3 dr[6];uniform float calm,deep,own;
 vec3 ground(vec2 p,vec2 q){vec2 o=vec2(0.);for(int i=0;i<6;i++){float a=T-dr[i].z;if(a>0.&&a<3.5){vec2 d=p-dr[i].xy;float l=length(d)+.001,k=(l-a*170.)/(26.+a*14.);o+=d/l*sin(k*2.4)*exp(-k*k*.45)*exp(-a*1.25)*9.;}}
  // drawn a little larger, so the picture can sit further to the left
- float z=max(R.x/vs.x,R.y/vs.y)*1.14,dx=min((vs.x*z-R.x)*.5,R.x*.09);vec3 c=texture2D(v,(p+o-R*.5+vec2(dx,0.))/(vs*z)+.5).rgb;c=mix(c,c*c*(3.-2.*c),.35);float g=max(calm*smoothstep(760.,330.,p.x),.8*smoothstep(300.,170.,p.x)*smoothstep(440.,320.,p.y));float hi=max(L(c)-.40,0.);c=mix(c,c*(1.-hi*.8/max(L(c),.01)),g);vec2 e=p/vec2(360.,110.);return c*mix(1.-.16*dot(q,q),1.42,exp(-dot(e,e)));}` },
+ float z=max(R.x/vs.x,R.y/vs.y)*mix(1.14,1.,own),dx=min((vs.x*z-R.x)*.5,R.x*.09)*(1.-own);vec3 c=texture2D(v,(p+o-R*.5+vec2(dx,0.))/(vs*z)+.5).rgb;c=mix(c,c*c*(3.-2.*c),.35);float g=max(calm*smoothstep(760.,330.,p.x),.8*smoothstep(300.,170.,p.x)*smoothstep(440.,320.,p.y));float hi=max(L(c)-.40,0.);c=mix(c,c*(1.-hi*.8/max(L(c),.01)),g);vec2 e=p/vec2(360.,110.);c*=mix(1.-.16*dot(q,q),1.42,exp(-dot(e,e)));return c*mix(1.,.5,deep);}` },
 /* portraits: nothing but the colour of the studio wall. while the menu is open and the portrait is away, the sea comes in from the far right (on a phone from below) */
 flat: { scale: 1, light: 1, shadow: 0, code: PRINT + `uniform vec3 tone;uniform float calm;
 vec3 ground(vec2 p,vec2 q){if(calm<.004)return tone;float f=R.x>820.?smoothstep(.40,.98,p.x/R.x):.8*smoothstep(.62,1.05,p.y/R.y);return mix(tone,vec3(.52,.20,.36),dots(p,8.,vec2(.927,.375),.42,f)*.5*calm);}` },

@@ -25,7 +25,7 @@ function sync() { // "main" follows the files in this folder
 }
 function checkout(from, to) {
   for (const p of new Set([...Object.keys(from), ...Object.keys(to)])) {
-    if (from[p] === to[p]) continue; const f = path.resolve(R, p); if (!f.startsWith(R + path.sep) || /(^|\/)[._]/.test(p) || /^(studio|assets)\//.test(p)) throw new Error('not allowed: ' + p);
+    if (from[p] === to[p]) continue; const f = path.resolve(R, p); if (!f.startsWith(R + path.sep) || /(^|\/)[._]/.test(p) || (/^(studio|assets)\//.test(p) && p !== 'studio/key.json')) throw new Error('not allowed: ' + p);
     if (to[p]) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, getBlob(to[p])); } else { fs.rmSync(f); try { fs.rmdirSync(path.dirname(f)); } catch {} }
   }
 }
