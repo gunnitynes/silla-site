@@ -35,7 +35,7 @@ float mark(vec2 p,vec2 q){return 0.;}`),
 sea: { scale: 1, light: 0, code: `uniform vec3 dr[6];uniform float calm,deep,own;
 vec3 ground(vec2 p,vec2 q){vec2 o=vec2(0.);for(int i=0;i<6;i++){float a=T-dr[i].z;if(a>0.&&a<3.5){vec2 d=p-dr[i].xy;float l=length(d)+.001,k=(l-a*170.)/(26.+a*14.);o+=d/l*sin(k*2.4)*exp(-k*k*.45)*exp(-a*1.25)*9.;}}
  // drawn a little larger, so the picture can sit further to the left
- float z=max(R.x/vs.x,R.y/vs.y)*mix(1.14,1.,own),dx=min((vs.x*z-R.x)*.5,R.x*.09)*(1.-own);vec3 c=texture2D(v,(p+o-R*.5+vec2(dx,0.))/(vs*z)+.5).rgb;c=mix(c,c*c*(3.-2.*c),.35);float g=max(calm*smoothstep(760.,330.,p.x),.8*smoothstep(300.,170.,p.x)*smoothstep(440.,320.,p.y));float hi=max(L(c)-.40,0.);c=mix(c,c*(1.-hi*.8/max(L(c),.01)),g);vec2 e=p/vec2(360.,110.);c*=mix(1.-.16*dot(q,q),1.42,exp(-dot(e,e)));return c*mix(1.,.5,deep);}` },
+ float z=max(R.x/vs.x,R.y/vs.y)*mix(1.14,1.,own),dx=min((vs.x*z-R.x)*.5,R.x*.09)*(1.-own);vec3 c=texture2D(v,(p+o-R*.5+vec2(dx,0.))/(vs*z)+.5).rgb;c=mix(c,c*c*(3.-2.*c),.35);float g=max(calm*smoothstep(760.,330.,p.x),.8*smoothstep(300.,170.,p.x)*smoothstep(440.,320.,p.y));float hi=max(L(c)-.40,0.);c=mix(c,c*(1.-hi*.8/max(L(c),.01)),g);vec2 e=p/vec2(420.,330.);c*=1.-.16*dot(q,q)-.12*exp(-dot(e,e));return c*mix(1.,.5,deep);}` },
 /* portraits: nothing but the colour of the studio wall. while the menu is open and the portrait is away, the sea comes in from the far right (on a phone from below) */
 flat: { scale: 1, light: 1, shadow: 0, code: PRINT + `uniform vec3 tone;uniform float calm;
 vec3 ground(vec2 p,vec2 q){if(calm<.004)return tone;float f=R.x>820.?smoothstep(.40,.98,p.x/R.x):.8*smoothstep(.62,1.05,p.y/R.y);return mix(tone,vec3(.52,.20,.36),dots(p,8.,vec2(.927,.375),.42,f)*.5*calm);}` },

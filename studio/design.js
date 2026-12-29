@@ -3,11 +3,11 @@ import { LOOK, contrast, wordsOn } from './render.js';
 import { slug } from './pictures.js';
 export const WHOLE = [
   ['The first one', {}],
-  ['Night', { paper: '#0e1016', accent: '#9db4ff', screen: 'dots' }],
-  ['Under water', { screen: 'sea', accent: '#ffffff', menu: 'top', art: 'rows', films: 'roll' }],
-  ['White room', { paper: '#ffffff', ink: '#17171c', accent: '#17171c', screen: 'plain', letters: 'times', title: 'times', caps: 'no', menu: 'top', works: 'grid', art: 'names', films: 'grid' }],
+  ['Night', { paper: '#0e1016' }],
+  ['Under water', { screen: 'sea', menu: 'top', art: 'rows', films: 'roll' }],
+  ['White room', { paper: '#ffffff', ink: '#17171c', screen: 'plain', letters: 'times', title: 'times', caps: 'no', menu: 'top', works: 'grid', art: 'names', films: 'grid' }],
   ['Poster', { paper: '#ffd21f', ink: '#e8301c', accent: '#e8301c', screen: 'large', letters: 'helvetica', title: 'helvetica', name: 'large', menu: 'word', works: 'grid', art: 'names', films: 'grid' }],
-  ['Letter', { paper: '#e9e4d8', ink: '#5a4632', accent: '#17171c', screen: 'plain', letters: 'courier', title: 'courier', caps: 'no', size: 'small', works: 'roll', art: 'rows', films: 'grid' }],
+  ['Letter', { paper: '#e9e4d8', ink: '#5a4632', screen: 'plain', letters: 'courier', title: 'courier', caps: 'no', size: 'small', works: 'roll', art: 'rows', films: 'grid' }],
 ];
 const LETTERS = [['jost', 'Jost'], ['work', 'Work'], ['helvetica', 'Helvetica'], ['times', 'Times'], ['courier', 'Courier']];
 /** key, question, answers, the page where one sees it */

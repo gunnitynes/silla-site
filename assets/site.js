@@ -162,7 +162,7 @@ function unfold(li) {
   $('#menu').classList.toggle('out', !!li && side());
   if (li && side()) { const u = $('ul', li); u.style.top = Math.min(0, innerHeight - 6 - li.getBoundingClientRect().top - u.offsetHeight + 20) + 'px'; }
 }
-const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
+const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').setAttribute('aria-label', on ? 'Close' : 'Menu'); $('.burger span').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
 // a chosen word closes the menu, and it stays closed until the hand has left that word
 let hush = '', px = 0, toward = false;
 const key = li => li?.firstElementChild.textContent || '';
@@ -178,11 +178,23 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#menu.full')
 addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); });
 
 /* ---------- films: one opens at a time ---------- */
+const slats = (row, k, i) => { const n = row.querySelectorAll('.slit').length, d = Math.abs(i - k); return { delay: d * Math.min(38, 340 / n), shut: i === k ? 'inset(0 50%)' : i > k ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)', from: i === k ? 0 : i > k ? -26 : 26 }; };
+/** every opening turns to its own part of one film, first the one under the hand and then outwards */
+function spread(row, x) {
+  const all = $$('.slit', row), k = all.indexOf(x), src = $('.hole img', x).src, was = $$('.blind', row), b = document.createElement('div'); b.className = 'blind'; b.setAttribute('aria-hidden', 'true'); was.slice(0, -1).forEach(o => o.remove());
+  all.forEach((_, i) => { const p = document.createElement('b'), im = new Image(), a = slats(row, k, i), t = { duration: still ? 0 : 620, delay: still ? 0 : a.delay, easing: 'cubic-bezier(.3,.6,.1,1)', fill: 'both' }; im.src = src; im.alt = ''; p.style.setProperty('--i', i); p.append(im); b.append(p); p.animate([{ clipPath: a.shut }, { clipPath: 'inset(0 0%)' }], t); im.animate([{ transform: `translateX(${a.from}px)` }, { transform: 'none' }], t); });
+  row.append(b); clearTimeout(row.clean); row.clean = setTimeout(() => $$('.blind', row).slice(0, -1).forEach(o => o.remove()), 1100);
+}
+/** and back: the farthest opening first */
+function fold(row) {
+  const b = $$('.blind', row), last = b.pop(); b.forEach(o => o.remove()); clearTimeout(row.clean); const k = $$('.slit', row).findIndex(y => y.matches('.open')); if (!last) return; const all = [...last.children], most = Math.max(...all.map((_, i) => slats(row, k, i).delay));
+  Promise.all(all.map((p, i) => { const a = slats(row, k, i); return p.animate([{ clipPath: 'inset(0 0%)' }, { clipPath: a.shut }], { duration: still ? 0 : 480, delay: still ? 0 : (most - a.delay) * .6, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }).finished; })).then(() => last.remove(), () => last.remove());
+}
 let wait;
 function widen(x) {
   if (!x || x.matches('.open')) return; const row = x.parentElement;
   $$('.slit', row).forEach(y => { y.classList.toggle('open', y === x); if (y !== x) y.undo?.(); });
-  row.style.setProperty('--o', `min(var(--most),calc(var(--h)*${getComputedStyle(x).getPropertyValue('--a')}))`); row.classList.add('live');
+  row.classList.add('live'); spread(row, x); const t = $('.say', x); t.style.setProperty('--dx', '0px'); const over = t.getBoundingClientRect().right - row.getBoundingClientRect().right; t.style.setProperty('--dx', Math.min(0, -over) + 'px');
 }
 // only a hand that really moves opens a film, never the strips sliding under a resting one
 let over = null, mx = -1, my = -1;
@@ -190,14 +202,14 @@ const writing = () => !!document.activeElement?.isContentEditable; // in the stu
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; mx = e.clientX; my = e.clientY;
   const x = e.target.closest?.('.slit') || null; if (x === over && !(x && !x.matches('.open'))) return; if (x !== over) { clearTimeout(wait); wait = 0; } over = x;
-  if (x && !wait && !x.matches('.open') && !$('.slit video,.slit iframe')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.slit video,.slit iframe')) widen(x); }, 90);
+  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 80);
 }, { passive: true });
 addEventListener('focusin', e => { if (opens() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
 // some rows close again when the hand has left (never while a film plays)
 let shut;
 addEventListener('pointerover', e => {
   const f = $('.slits.closed.live'); if (e.pointerType !== 'mouse' || !opens() || !f) return; clearTimeout(shut);
-  if (!f.contains(e.target)) shut = setTimeout(() => { if ($('video,iframe', f) || writing()) return; $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); over = null; }, 600);
+  if (!f.contains(e.target)) shut = setTimeout(() => { if ($('video,iframe', f) || writing()) return; fold(f); $$('.open', f).forEach(y => y.classList.remove('open')); f.classList.remove('live'); over = null; }, 600);
 });
 
 /* ---------- the wall: the strip below a picture leafs through that exhibition; the picture keeps the work one stopped at ---------- */
@@ -225,21 +237,41 @@ function near(f) {
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') near(null); });
 
+/* ---------- the name ---------- */
+// the letters carry the light of the sea, and SILLA lies folded up in SIgurLaug GísLAdóttir. under Mr. Silla it stays folded, elsewhere it folds under the hand
+let folded = null, nameWait, nameHand = false; const light = document.createElement('canvas'), lit = []; light.width = 44; light.height = 8; const lx2 = light.getContext('2d', { willReadFrequently: true });
+const rests = () => $('.name').matches('.silla');
+function measure() { const n = $('.name'), k = $$('.k', n); if (!k.length) return; let x = k[0].offsetLeft; const y = k[0].offsetTop; k.forEach(l => { l.style.setProperty('--x', x - l.offsetLeft + 'px'); l.style.setProperty('--y', y - l.offsetTop + 'px'); x += l.offsetWidth; }); }
+const setFold = on => { folded = on; $('.name').classList.toggle('fold', on); };
+function title() {
+  const n = $('.name'); $$('i', n).forEach((l, i) => { l.style.setProperty('--n', i); l.style.setProperty('--g', (lit[i] ?? .3).toFixed(2)); }); n.classList.add('now-still'); clearTimeout(nameWait); nameHand = false;
+  const first = folded === null; setFold(first ? rests() || body.matches('.home') : folded); measure(); void n.offsetWidth; n.classList.remove('now-still'); if (folded !== rests()) nameWait = setTimeout(() => setFold(rests()), first ? 1300 : 60);
+}
+document.fonts?.ready.then(measure); document.fonts?.addEventListener?.('loadingdone', measure); addEventListener('resize', measure);
+for (const [ev, on] of [['pointerover', true], ['pointerout', false]]) addEventListener(ev, e => { const n = e.target.closest?.('.name'); if (!n || e.pointerType !== 'mouse' || (e.relatedTarget && n.contains(e.relatedTarget)) || nameHand === on) return; nameHand = on; clearTimeout(nameWait); nameWait = setTimeout(() => setFold(on ? !rests() : rests()), on ? 130 : 350); });
+let low = 0, high = 1;
+function glow2() { // the glitter on the water, read a few times a second
+  try { lx2.drawImage(vid, 0, vid.videoHeight * .5, vid.videoWidth * .7, vid.videoHeight * .4, 0, 0, 44, 8); } catch { return; }
+  const d = lx2.getImageData(0, 0, 44, 8).data, l = $$('.name i'), v = l.map((_, i) => { let m = 0; for (let y = 0; y < 8; y++) for (let x = i * 2; x < i * 2 + 3; x++) { const q = (y * 44 + x) * 4; m = Math.max(m, d[q] * .3 + d[q + 1] * .6 + d[q + 2] * .1); } return m / 255; });
+  low += (Math.min(...v) - low) * .1; high += (Math.max(...v) - high) * .1; l.forEach((e, i) => { const g = Math.min(1, Math.max(0, (v[i] - low) / Math.max(.06, high - low))); lit[i] = (lit[i] ?? .3) + (g - (lit[i] ?? .3)) * .16; e.style.setProperty('--g', lit[i].toFixed(2)); });
+}
+if (!still) setInterval(() => { if (!document.hidden && vid.readyState > 1) glow2(); }, 66);
+
 /* ---------- moving about ---------- */
 const jump = i => { const s = works.filter(w => w.sec); if (s.length) s[(i + s.length) % s.length].sec.scrollIntoView({ behavior: 'instant' }); };
 addEventListener('keydown', e => { if (e.altKey || e.metaKey || e.ctrlKey || /VIDEO|INPUT/.test(e.target.tagName) || writing() || away()) return; const row = $('.slits'); if (row && opens() && /^Arrow(Left|Right)$/.test(e.key)) { const l = $$('.slit', row), i = l.findIndex(x => x.matches('.open')); e.preventDefault(); widen(l[(i + (e.key === 'ArrowRight' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length]); return; } if (shown < 0) return; if (e.key === 'ArrowRight') { e.preventDefault(); jump(shown + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); jump(shown - 1); } });
 function start(b) {
-  let el; const box = b.closest('.box,.film,.slit'), had = [...box.children].filter(n => !n.matches('.cap'));
+  let el; const box = b.closest('.box,.film,.slit'), row = opens() && box.matches('.slit') && box.parentElement, had = row ? [] : [...box.children].filter(n => !n.matches('.cap')); // a film in a row plays over the whole row
   if (b.dataset.film) { el = document.createElement('video'); el.controls = el.autoplay = el.playsInline = true; el.src = b.dataset.film; }
   else { el = document.createElement('iframe'); el.src = b.dataset.embed; el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.referrerPolicy = 'strict-origin-when-cross-origin'; el.title = b.getAttribute('aria-label'); }
   // the film takes the exact place of its picture; "Play" becomes "Stop"
   const p = $('.play', b.closest('figure,.flow,.slit')); if (p) p.textContent = 'Stop';
-  had.forEach(n => { n.hidden = true; }); box.prepend(el); el.focus({ preventScroll: true });
+  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; row.append(el); } else box.prepend(el); el.focus({ preventScroll: true });
   box.undo = () => { el.remove(); had.forEach(n => { n.hidden = false; }); if (p) p.textContent = 'Play'; delete box.undo; };
 }
 addEventListener('click', e => {
   const b = e.target.closest('button'), a = e.target.closest('a'), x = e.target.closest('.slit');
-  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x); return; }
+  if (x && opens() && !x.matches('.open')) { e.preventDefault(); const on = tapped === 'touch' && e.target.closest('.hole') && $('.open .hole', x.parentElement); if (on) start(on); else widen(x); return; } // a finger on the open picture plays it, wherever it lands
   if (b) {
     if (b.matches('.next')) jump(shown + 1);
     else if (b.matches('.nearer')) near(b.closest('figure'));
@@ -281,7 +313,7 @@ function tour() {
   for (const ul of [next, past]) { let year = ''; $$('li', ul).forEach(li => { const y = $('time', li).dateTime.slice(0, 4); $('b', li).textContent = y === year ? '' : y; year = y; }); }
   $('.none').hidden = !!$('li', next);
 }
-function page() { shown = -2; tour(); gather(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
+function page() { shown = -2; tour(); gather(); title(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
 page(); requestAnimationFrame(draw);
 if (!body.dataset.tone) addEventListener('load', () => setTimeout(() => { const l = $('.m a[href$="mr-silla/"]'); if (l) new Image().src = new URL('../img/face/whole.webp', l.href).href; }, 1500));
 })();

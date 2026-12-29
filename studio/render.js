@@ -9,13 +9,15 @@ export const link = u => /^(https?:|mailto:)/i.test(u || '') ? u : u ? 'https://
 export const day = d => `${+d.slice(8)} ${MONTHS[d.slice(5, 7) - 1]}`;
 export const thumb = i => `img/t/${i.split('/').pop().split('.')[0]}.jpg`;
 export const card = i => `img/share/${i.split('/').pop().split('.')[0].replace(/-900$/, '')}.jpg`;
-/** the design. these are the values of the site as it was first made; content.json only needs what differs. '' for a colour: each page has its own */
-export const LOOK = { menu: 'left', name: 'small', caps: 'yes', title: 'work', letters: 'jost', size: 'normal', accent: '#0000ff', paper: '', ink: '', screen: 'dots', works: 'one', art: 'wall', films: 'slits', film: null };
+/** the design. these are the values of the site as it was first made; content.json only needs what differs. '' for a colour: each page has its own, and the name follows the other words */
+export const LOOK = { menu: 'left', name: 'small', caps: 'yes', title: 'work', letters: 'jost', size: 'normal', accent: '', paper: '', ink: '', screen: 'dots', works: 'one', art: 'wall', films: 'slits', film: null };
 const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '', lin = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
 export const light = c => { const [r, g, b] = lin(c); return .2126 * r + .7152 * g + .0722 * b; };
 export const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 /** the words are always readable: dark on a light colour, light on a dark one */
 export const wordsOn = c => light(c) > .18 ? '#17171c' : '#f6f5f1';
+// SILLA lies inside the name, in the right order: SIgurLaug GísLAdóttir. those letters (k) stay when it folds (assets/site.js)
+const letters = ['Sigurlaug', 'Gísladóttir'].map((w, r) => `<span class="row" aria-hidden="true">${[...w].map((c, i) => `<i${(r ? [3, 4] : [0, 1, 5]).includes(i) ? ' class="k"' : ''}>${c}</i>`).join('')}</span>`).join('');
 export const shown = { film: x => !!(x.pic && (x.yt || x.vimeo || x.file)), work: x => !!x.id, show: x => /^\d{4}-\d\d-\d\d$/.test(x.date || '') && !!x.city, exhibition: e => !!e.name && e.works.some(shown.work) };
 
 /** returns { path: { html, title } }. edit: marks every text and work, so the studio knows what was clicked */
@@ -38,10 +40,10 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const img = (r, i, alt = '') => `<img class="w" data-src="${big(r, i)}" alt="${h(alt)}">`;
   /* films side by side as narrow openings; one opens at a time */
   const slits = (r, works, title, { sub = '', under = '' } = {}) => {
-    let o = head(title, sub) + `<section class="slits${under ? ' short' : ''} closed low${works.length > 9 ? ' lots' : ''}" style="--n:${works.length}${works.length < 9 ? ';--part:.74' : ''}">`;
+    let o = head(title, sub) + `<section class="slits${under ? ' short' : ''} closed low${works.length > 9 ? ' lots' : ''}" style="--n:${works.length}">`;
     works.forEach((w, n) => {
       const [x, y] = size[w.pic] || [1280, 720];
-      o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `${T(w.k + '.d', w.d)}<br>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div>';
+      o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)};--k:${n}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap"><div class="say">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `${T(w.k + '.d', w.d)}<br>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div></div>';
     });
     return o + '</section>' + (under ? `<section class="under">${under}</section>` : '');
   };
@@ -66,20 +68,20 @@ export function render(C, { edit = false, address = 'https://www.making-records.
       if (SUBS[s]?.length) subs = `<button class="more" aria-expanded="false" aria-label="${h(n)}, sub pages"></button><ul${SUBS[s].length > 9 ? ' class="many"' : ''}>` + SUBS[s].map(([u, t], i) => `<li style="--i:${i}"><a href="${r}${s}/${u}"${path === `${s}/${u}`.replace(/\/$/, '') ? ' class="now" aria-current="page"' : ''}>${h(t)}</a></li>`).join('') + '</ul>';
       o += `<li><a href="${r}${s}/"${s === cur ? ' class="now"' : ''}${s === path ? ' aria-current="page"' : ''}>${n}</a>${subs}</li>`;
     }
-    return `<nav id="menu" aria-label="Main"><button class="burger" aria-expanded="false">Menu</button><ul class="m">${o}</ul></nav>`;
+    return `<nav id="menu" aria-label="Main"><button class="burger" aria-expanded="false" aria-label="Menu"><span>Menu</span><i></i></button><ul class="m">${o}</ul></nav>`;
   };
   function page(path, title, main, { cls = '', desc = '', image = 'video/sea.jpg', ground = '', portrait = '' } = {}) {
     const r = path ? '../'.repeat(path.split('/').length) : '', t = title ? `${title} – ${NAME}` : NAME, tone = portrait && C.faces[portrait] ? C.faces[portrait].tone : '';
-    const bg = K.screen === 'sea' && !tone ? 'sea' : ground || GROUND[path] || GROUND[path.split('/')[0]], printed = bg !== 'sea' && !tone, paper = hex(K.paper), own = hex(K.accent), accent = own && own !== LOOK.accent && bg === 'sea' && contrast(own, '#56626a') < 2 ? '#ffffff' : own, film = K.film?.src ? K.film : null; cls ||= 'stage';
-    const style = [tone ? `--paper:${tone}` : '', printed && paper ? `--paper:${paper};--ink:${wordsOn(paper)}` : '', accent && accent !== LOOK.accent ? `--blue:${accent}` : ''].filter(Boolean).join(';');
+    const bg = K.screen === 'sea' && !tone ? 'sea' : ground || GROUND[path] || GROUND[path.split('/')[0]], printed = bg !== 'sea' && !tone, paper = hex(K.paper), own = hex(K.accent), accent = own && bg === 'sea' && contrast(own, '#56626a') < 2 ? '#ffffff' : own, film = K.film?.src ? K.film : null; cls ||= 'stage';
+    const style = [tone ? `--paper:${tone}` : '', printed && paper ? `--paper:${paper};--ink:${wordsOn(paper)}` : '', accent ? `--name:${accent}` : ''].filter(Boolean).join(';');
     const data = printed ? (paper ? ` data-paper="${paper}"` : '') + (hex(K.ink) ? ` data-ink="${K.ink}"` : '') + (K.screen !== 'dots' ? ` data-screen="${h(K.screen)}"` : '') : '';
     if (film && image === 'video/sea.jpg') image = film.pic; desc ||= 'Sigurlaug Gísladóttir is an Icelandic artist, musician and video director.';
-    let nm = `<a class="name" href="${r || './'}">Sigurlaug<br> Gísladóttir</a>`; if (!path) nm = `<h1>${nm}</h1>`;
+    let nm = `<a class="name${/^mr-silla/.test(path) ? ' silla' : ''}" href="${r || './'}" aria-label="${NAME}">${letters}</a>`; if (!path) nm = `<h1>${nm}</h1>`;
     pages[path] = { title: title || 'Front page', image, html: `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${h(t)}</title><meta name="description" content="${h(desc)}">${hidden ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:title" content="${h(t)}"><meta property="og:description" content="${h(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${NAME}"><meta property="og:url" content="${address}${path ? path + '/' : ''}"><meta property="og:image" content="${address}${card(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="96x96" href="${r}img/icon-snek.png"><link rel="apple-touch-icon" href="${r}img/icon-touch.png"><link rel="preload" href="${r}fonts/work.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/png" sizes="96x96" href="${r}img/icon-wink.png"><link rel="apple-touch-icon" href="${r}img/icon-wink-touch.png"><link rel="preload" href="${r}fonts/work.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${r}assets/site.css"><link rel="stylesheet" href="${r}assets/looks.css"><script src="${r}assets/grounds.js" defer></script><script src="${r}assets/site.js" defer></script></head>
 <body class="${cls}${wear}" data-bg="${bg}"${tone ? ` data-tone="${tone}"` : ''}${data}${style ? ` style="${style}"` : ''}><a class="skip" href="#main">Skip to content</a>
 <div id="sea" aria-hidden="true"><video muted loop playsinline autoplay ${film ? `poster="${r}${h(film.pic)}" data-big="${r}${h(film.src)}" data-small="${r}${h(film.src)}" data-levels="${+film.lo},${+film.hi}"` : `poster="${r}video/sea.jpg" data-big="${r}video/sea.mp4" data-small="${r}video/sea-small.mp4"`}></video><canvas></canvas></div>
