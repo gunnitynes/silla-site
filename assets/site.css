@@ -43,10 +43,11 @@ html:not(.gl) body:not([data-bg=sea]) #sea{display:none}
  .m ul{position:absolute;left:206px;top:0;width:max-content;max-width:min(36vw,520px);padding:0 44px 0 12px;visibility:hidden;font-size:clamp(1.45rem,2.05vw,2rem);line-height:1.2}.m ul.many{font-size:clamp(1.05rem,min(1.55vw,2.75vh),1.5rem)}
  .m .open ul{visibility:visible}
  .m ul a{display:block;width:max-content;max-width:100%;padding:.2em 0;opacity:0}.m ul small{font-size:max(.62em,.86rem);margin-left:.7em;opacity:.8}
- .m .open ul a{opacity:calc(1 - var(--off,0)*.55);filter:blur(calc(var(--off,0)*2.2px));transition:opacity .4s,filter .4s}
+ .m .open ul a{opacity:1;transition:opacity .3s}.m .open ul.some a:not(.lit){opacity:.62}
  .m ul .now{text-decoration-thickness:1px}
- /* what the hand is on is sharp, the rest lies under the surface */
- .m>li>a{transition:opacity .4s,filter .4s}.out .m>li:not(.open)>a{opacity:.6;filter:blur(1.1px)}.out .m>li:not(.open)>a:hover{filter:none;opacity:1}
+ /* a dot of the print lies beside the name under the hand */
+ .spot{position:fixed;left:0;top:0;width:9px;height:9px;border-radius:50%;background:currentColor;opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.8,.15,1),opacity .2s}.spot.on{opacity:1}
+ .m>li>a{transition:opacity .3s}.out .m>li:not(.open)>a{opacity:.62}.out .m>li:not(.open)>a:hover{opacity:1}
  main{transition:opacity .45s}body:has(.out) main{opacity:0;pointer-events:none}
 }
 @media(min-width:821px) and (max-height:620px){.m .many a{padding:1px 0}.m>li>a{padding:6px 0}.head{top:310px}}
@@ -96,23 +97,21 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 .dates li{display:grid;grid-template-columns:46px 58px minmax(0,1fr) minmax(0,1.35fr);gap:0 8px;padding:3px 0;line-height:1.32}.dates b{font-weight:400}.dates i{display:block;font-style:normal;opacity:.72}
 .next li{padding:7px 0;font-size:1.15rem;grid-template-columns:52px 66px minmax(0,1fr) minmax(0,1.35fr)}.next:empty{display:none}.next+p{margin-top:1.4em}.dates a{display:block;width:max-content;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 
-/* films: the page is printed in dots, and the films are dots of the same screen, large enough to look into. the one under the hand opens to its whole picture and the others give way */
-.slits{--rest:262px}.short{--rest:330px}
-.hole{display:block;overflow:hidden}.hole img{width:100%;height:100%;object-fit:cover}
+/* films: lines, one under the other. the one under the hand opens like a blind to its whole picture, the others stay lines */
+.hole{display:block;overflow:hidden}.hole img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .slit video,.slit iframe{width:100%;height:100%;background:#000}
 .cap{line-height:1.32}.more-on{margin-left:.9em;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
-.titles{display:none}
 @media(min-width:821px){
- .slits{position:relative;width:min(100vw - var(--side) - var(--pad),(100vh - var(--rest))*16/9);aspect-ratio:16/9;margin:96px var(--pad) 0 var(--side)}   /* starts level with the first word of the menu */
+ .slits{--e:.62s cubic-bezier(.3,.8,.15,1);position:relative;margin:96px var(--pad) 26px var(--side)}   /* starts level with the first word of the menu */
  .slit{height:0;scroll-margin-top:96px}
- .hole,.slit .screen{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}
- .hole{--e:.7s cubic-bezier(.3,.8,.15,1) var(--late,0ms);border-radius:50%;transition:left var(--e),top var(--e),width var(--e),height var(--e),border-radius .55s cubic-bezier(.3,.8,.15,1)}.open .hole{border-radius:0;z-index:1}.slit .screen{z-index:2}
- .slits.set .hole{transition:none}
- .titles{position:absolute;top:calc(100% + 11px);left:0;width:100%;display:flex;flex-wrap:wrap;gap:0 17px;font-size:.92rem;line-height:1.5}.titles button{opacity:.85;transition:opacity .3s}.live .titles button{opacity:.68}.live .titles .on{opacity:1;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
- .cap{position:absolute;top:calc(100% + 17px + var(--titles,24px));left:0;opacity:0;visibility:hidden}.open .cap{opacity:1;visibility:visible;transition:opacity .35s .1s}
- .cap{width:100%}.say,.told{display:inline}.told{margin-left:.9em}.told br{display:none}.told .play{padding:4px 0;margin-left:.9em}
+ .hole,.slit .screen{position:absolute;left:0;top:var(--y);width:var(--w);height:var(--h);transition:top var(--e),height var(--e),width var(--e)}
+ .cap{position:absolute;left:0;right:0;top:var(--y);height:var(--h);padding-left:calc(var(--pw) + 20px);display:flex;flex-direction:column;justify-content:center;overflow:hidden;cursor:pointer;transition:top var(--e),height var(--e),padding var(--e),opacity .3s}
+ .slits .hole{z-index:1}.slit .screen{z-index:2}.slits.set :is(.hole,.cap){transition:none}
+ .say{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.told{display:inline;margin-left:.6em;font-size:.9em}.slit:not(.open) :is(.told br,.play,.more-on,.long){display:none}
+ .live .slit:not(.open) .cap{opacity:.75}.live .slit:not(.open) .cap:hover{opacity:1}
+ .open .cap{cursor:auto;overflow:visible}.open .say{white-space:normal;overflow:visible;font-size:1.4rem;line-height:1.2}.open .told{display:block;margin:.3em 0 0;font-size:1rem;line-height:1.32;opacity:1}.told .play{padding:8px 0 0}
 }
-.under{margin:240px var(--pad) 90px var(--side);font-size:1.4rem;line-height:1.36}.under p{max-width:29em}.under p+p{margin-top:.8em}
+.under{margin:90px var(--pad) 90px var(--side);font-size:1.4rem;line-height:1.36}.under p{max-width:29em}.under p+p{margin-top:.8em}
 
 /* art: a wall with one large work from each exhibition. the strip below each one leafs through the rest */
 .wall{--W:calc(100vw - var(--side) - var(--pad));--L:max(400px,min((100vh*(1 + var(--more,0)*.55) - 244px)/var(--l),(var(--W) - 44px)/(1 + var(--q))));display:grid;grid-template-columns:var(--L) calc(var(--L)*var(--q));gap:44px;padding:var(--top) var(--pad) 20px var(--side)}

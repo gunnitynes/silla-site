@@ -46,7 +46,11 @@ function texture(src) {
 }
 /** a picture for the ground: small and soft, so that the water and the dots can carry it */
 function pane(img) {
-  const c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight)); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight)); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0, c.width, c.height);
+  // full range for the print: the darkest parts black, the lightest white, and the middle where the eye wants it
+  const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Uint32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
+  const level = f => { let s = 0; for (let i = 0; i < 256; i++) { s += bins[i]; if (s >= n * f) return i; } return 255; }, lo = level(.03), hi = Math.max(lo + 30, level(.97)), mid = Math.min(.8, Math.max(.2, (level(.5) - lo) / (hi - lo))), g = Math.min(1.5, Math.max(.6, Math.log(.46) / Math.log(mid)));
+  const curve = Array.from({ length: 256 }, (_, i) => { const x = Math.pow(Math.min(1, Math.max(0, (i - lo) / (hi - lo))), g); return 255 * (x * .68 + x * x * (3 - 2 * x) * .32); }); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
   const x = texture(c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return x;
 }
 if (gl) try {
@@ -128,7 +132,7 @@ function draw(t) {
   const own = GROUNDS[ground], look = body.dataset; let G; try { G = groundProgram(own.paper && GROUNDS[look.screen] ? look.screen : ground); } catch (err) { console.warn(err); giveUp(); return; }
   if (!blank) { const c = document.createElement('canvas'); c.width = c.height = 1; blank = texture(c); }
   const P = makePool(pool, W, H, G.scale * Math.min(1, (tone ? 2 : 1.5) / d)); gl.bindFramebuffer(gl.FRAMEBUFFER, P.fb); gl.viewport(0, 0, P.w, P.h); gl.disable(gl.BLEND); gl.useProgram(G.p);
-  gl.uniform1i(G.u('v'), 0); gl.uniform1i(G.u('t'), 1); gl.uniform2f(G.u('R'), innerWidth, H / d); gl.uniform2f(G.u('M'), ...soft); gl.uniform2f(G.u('vs'), vid.videoWidth, vid.videoHeight); gl.uniform1f(G.u('T'), T); gl.uniform1f(G.u('S'), /(menu|works|films)-/.test(body.className) ? .55 : 1);
+  gl.uniform1i(G.u('v'), 0); gl.uniform1i(G.u('t'), 1); gl.uniform2f(G.u('R'), innerWidth, H / d); gl.uniform2f(G.u('M'), ...soft); gl.uniform2f(G.u('vs'), vid.videoWidth, vid.videoHeight); gl.uniform1f(G.u('T'), T); gl.uniform1f(G.u('S'), /(menu|works|films)-/.test(body.className) ? .55 : $('.slits') ? .72 : 1);
   gl.uniform2f(G.u('lv'), ...(vid.dataset.levels || '.27,.52').split(',').map(Number)); if (own.paper) { gl.uniform3f(G.u('PAPER'), ...(look.paper ? rgb(look.paper) : own.paper)); gl.uniform3f(G.u('INK'), ...(look.ink ? rgb(look.ink) : own.ink)); }
   for (const n of [0, 1]) { gl.activeTexture(gl.TEXTURE3 + n); gl.bindTexture(gl.TEXTURE_2D, two[n]?.tex || blank); gl.uniform1i(G.u(n ? 'pB' : 'pA'), 3 + n); }
   gl.uniform4f(G.u('pk'), two[0]?.up || 0, two[1]?.up || 0, two[0]?.a || 1, two[1]?.a || 1); gl.uniform1f(G.u('lx'), listEnd);
@@ -173,7 +177,7 @@ function unfold(li) {
   $$('#menu .m>li').forEach(x => { x.classList.toggle('open', x === li); $('.more', x)?.setAttribute('aria-expanded', x === li); });
   $('#menu').classList.toggle('out', !!li && side()); const u = li && $('ul', li);
   if (u && beside()) { // the first page of the list stands level with its word, if there is room below
-    const r = li.getBoundingClientRect(), a = $('a', u); $$('a', u).forEach(q => q.style.removeProperty('--off')); u.style.top = Math.max(12 - r.top, Math.min(r.height / 2 - a.offsetTop - a.offsetHeight / 2, innerHeight - 18 - r.top - u.offsetHeight)) + 'px'; listEnd = Math.max(...$$('a', u).map(q => q.getBoundingClientRect().right)) || listEnd; if (ready) $$('a[data-peek]', u).forEach(fetchPeek);
+    const r = li.getBoundingClientRect(), a = $('a', u); u.classList.remove('some'); u.style.top = Math.max(12 - r.top, Math.min(r.height / 2 - a.offsetTop - a.offsetHeight / 2, innerHeight - 18 - r.top - u.offsetHeight)) + 'px'; listEnd = Math.max(...$$('a', u).map(q => q.getBoundingClientRect().right)) || listEnd; if (ready) $$('a[data-peek]', u).forEach(fetchPeek);
   }
   if (u && !side() && !$('.tiny', u)) $$('a[data-peek]', u).forEach(a => { const i = new Image(); i.className = 'tiny'; i.alt = ''; i.src = a.dataset.peek.split('|')[2]; a.append(i); });
   rise(li && beside() ? li.firstElementChild : null);
@@ -181,14 +185,21 @@ function unfold(li) {
 /* the picture: the ground itself takes on the page under the hand (assets/grounds.js) */
 const peeks = new Map(); let listEnd = 400;
 const fetchPeek = a => { const u = new URL(a.dataset.peek.split('|')[0], location.href).href; let p = peeks.get(u); if (!p) { p = { img: new Image(), up: 0, goal: 0, tex: null, a: 1 }; p.img.onload = () => { p.a = p.img.naturalWidth / p.img.naturalHeight; }; p.img.src = u; peeks.set(u, p); } return p; };
-function rise(a) { for (const p of peeks.values()) p.goal = 0; if (a?.dataset.peek && ready) fetchPeek(a).goal = 1; }
-/** the name under the hand is sharp; the others sink, the further away the deeper */
+function rise(a) { spot(a); for (const p of peeks.values()) p.goal = 0; if (a?.dataset.peek && ready) fetchPeek(a).goal = 1; }
+/** one dot of the print lies beside the name under the hand, and rolls along with it */
+function spot(a) {
+  let s = $('#menu .spot'); if (!a || !beside()) { s?.classList.remove('on'); return; }
+  if (!s) { s = document.createElement('span'); s.className = 'spot'; s.setAttribute('aria-hidden', 'true'); $('#menu').append(s); }
+  const r = a.getBoundingClientRect(), sub = !!a.closest('.m ul'), size = sub ? 9 : 7, line = Math.min(r.height, parseFloat(getComputedStyle(a).lineHeight) || r.height) , x = sub ? r.left - 19 : r.right + 9, y = sub ? r.top + parseFloat(getComputedStyle(a).paddingTop) + line / 2 : r.top + r.height / 2;
+  if (!s.classList.contains('on')) { s.style.transition = 'none'; s.style.transform = `translate(${x}px,${y}px) scale(0)`; void s.offsetWidth; s.style.transition = ''; }
+  s.classList.add('on'); s.style.transform = `translate(${x.toFixed(1)}px,${(y - 4.5).toFixed(1)}px) scale(${size / 9})`;
+}
 let at = null;
 function shine(e) {
   if (!open || !beside() || e.pointerType !== 'mouse') return; const u = $('ul', open); if (!u) return;
-  if (!u.contains(e.target)) { if (e.target.closest?.('.m>li>a') && at) { at = null; $$('a', u).forEach(q => q.style.removeProperty('--off')); rise(open.firstElementChild); } return; }
+  if (!u.contains(e.target)) { if (e.target.closest?.('.m>li>a') && at) { at = null; u.classList.remove('some'); rise(open.firstElementChild); } return; }
   const all = $$('a', u), mid = q => { const r = q.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - e.clientY); }, best = all.reduce((p, q) => mid(q) < mid(p) ? q : p);
-  if (best !== at) { at = best; const k = all.indexOf(best); all.forEach((q, i) => q.style.setProperty('--off', Math.min(1, Math.abs(i - k) ? .45 + .2 * (Math.abs(i - k) - 1) : 0).toFixed(2))); rise(best); }
+  if (best !== at) { at = best; $$('a', u).forEach(q => q.classList.toggle('lit', q === best)); u.classList.add('some'); rise(best); }
 }
 addEventListener('pointermove', shine, { passive: true });
 const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').setAttribute('aria-label', on ? 'Close' : 'Menu'); $('.burger span').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
@@ -206,50 +217,34 @@ addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visi
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#menu.full')) phone(false); else unfold(null); } });
 addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); });
 
-/* ---------- films: the page is printed in dots, and the films are dots of the same screen, large enough to look into ---------- */
-/** where every film stands. k: the open one (-1: none), part: how wide it opens. the others keep their shape and give way */
-function panes(row, k = -1, part = .5, hand = null) {
-  const all = $$('.slit', row), n = all.length, W = row.clientWidth, H = row.clientHeight, R = n < 4 ? 1 : n < 9 ? 2 : n < 16 ? 3 : 4; if (!W || !H || !n) return;
-  const count = Array(R).fill(Math.floor(n / R)); [...Array(R).keys()].sort((a, b) => a % 2 - b % 2 || a - b).slice(0, n % R).forEach(r => count[r]++);
-  const m = Math.max(...count), even = count.every(q => q === m), pitch = W / (m + (even && R > 1 ? .5 : 0)), rh = H / R, big = Math.min(pitch, R > 1 ? Math.hypot(pitch / 2, rh) : H) / 2 - 3, o = [];
-  count.forEach((q, r) => { for (let i = 0; i < q; i++) { const x = pitch * (i + .5 + (even ? (r % 2 ? .5 : 0) : (m - q) / 2)), g = .64 + .36 * x / W; o.push({ hx: x, hy: rh * (r + .5), r: Math.min(big, rh * .56) * g }); } }); // small where the paper is light, larger towards the far side, like the dots behind them
-  o.forEach(b => { b.x = b.hx; b.y = b.hy = Math.max(b.r, Math.min(H - b.r, b.hy)); }); let box = null;
-  if (k >= 0) {
-    const a = parseFloat(all[k].style.getPropertyValue('--a')) || 16 / 9; let w = W * part, h = w / a; if (h > H * .9) { h = H * .9; w = h * a; }
-    let x = o[k].hx, y = o[k].hy; if (hand) { const q = row.getBoundingClientRect(), hx = hand[0] - q.left, hy = hand[1] - q.top; if (hx > 0 && hx < W && hy > 0 && hy < H) { x = Math.max(hx - w * .42, Math.min(hx + w * .42, x)); y = Math.max(hy - h * .38, Math.min(hy + h * .38, y)); } }
-    x = Math.max(w / 2, Math.min(W - w / 2, x)); y = Math.max(h / 2, Math.min(H - h / 2, y)); box = { x, y, w, h };
-    const s = part > .6 ? .5 : .84, far = W + Math.max(0, Math.min(150, innerWidth - row.getBoundingClientRect().right - 12)); full = o.map(b => b.r);
-    for (let tight = s; tight > s * .4; tight *= .86) { // smaller when it is crowded, until no dot lies on another
-    o.forEach((b, i) => { b.r = full[i] * tight; b.x = b.hx; b.y = b.hy; });
-    for (let t = 0; t < 420; t++) {
-      const pull = t < 340 ? .03 : 0; o.forEach((b, i) => { if (i === k) return; b.x += (b.hx - b.x) * pull; b.y += (b.hy - b.y) * pull; });
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (i === k || j === k) continue; const p = o[i], q = o[j], dx = q.x - p.x || .01, dy = q.y - p.y, d = Math.hypot(dx, dy) || .01, lap = p.r + q.r + 5 - d; if (lap > 0) { const ux = dx / d * lap / 2, uy = dy / d * lap / 2; p.x -= ux; p.y -= uy; q.x += ux; q.y += uy; } }
-      o.forEach((b, i) => { if (i === k) return; const L0 = x - w / 2 - b.r - 6, R0 = x + w / 2 + b.r + 6, T0 = y - h / 2 - b.r - 6, B0 = y + h / 2 + b.r + 6;
-        b.x = Math.max(b.r, Math.min(far - b.r, b.x)); b.y = Math.max(b.r, Math.min(H - b.r, b.y)); if (b.x <= L0 || b.x >= R0 || b.y <= T0 || b.y >= B0) return;
-        const way = [[b.x - L0, 'x', L0, L0 >= b.r], [R0 - b.x, 'x', R0, R0 <= far - b.r], [b.y - T0, 'y', T0, T0 >= b.r], [B0 - b.y, 'y', B0, B0 <= H - b.r]].filter(q => q[3]).sort((p, q) => p[0] - q[0])[0]; if (way) b[way[1]] = way[2]; }); // out of the film's way, to the nearest side that has room
-    }
-    if (!o.some((p, i) => i !== k && o.some((q, j) => j > i && j !== k && Math.hypot(p.x - q.x, p.y - q.y) < (p.r + q.r) * .93))) break;
-    }
-  }
-  const from = box || row.last; row.last = box;
-  all.forEach((el, i) => { const b = o[i], v = i === k ? [box.x - box.w / 2, box.y - box.h / 2, box.w, box.h] : [b.x - b.r, b.y - b.r, b.r * 2, b.r * 2]; ['--x', '--y', '--w', '--h'].forEach((q, z) => el.style.setProperty(q, v[z].toFixed(1) + 'px')); el.style.setProperty('--late', (i === k || !from ? 0 : Math.min(140, Math.hypot(b.hx - from.x, b.hy - from.y) * .16)).toFixed(0) + 'ms'); });
-  $$('.titles button', row).forEach((b, j) => b.classList.toggle('on', j === k)); row.style.setProperty('--titles', ($('.titles', row)?.offsetHeight || 0) + 'px');
+/* ---------- films: lines, one under the other. the film under the hand opens like a blind until it is one whole picture; every other film stays where it is in the row, still a line ---------- */
+/** k: the open one (-1: none). the row is as tall open as closed, so nothing else on the page moves, and a line opens around the hand that touched it */
+function panes(row, k = -1, plays = false) {
+  if (!opens()) { row.style.height = ''; return; }
+  const all = $$('.slit', row), n = all.length, W = row.clientWidth, gap = 3; if (!n || !W) return;
+  const room = Math.max(420, innerHeight - (row.getBoundingClientRect().top + scrollY) - 26), wide = Math.min(W * .68, Math.max(300, room * .56) * 16 / 9), tall = wide * 9 / 16, line = Math.max(23, Math.min(92, (room - tall) / Math.max(1, n - 1) - gap)), sum = tall + (n - 1) * (line + gap), shut = (sum - (n - 1) * gap) / n;
+  const pw = plays ? Math.max(wide, Math.min(W - 230, (room - (n - 1) * (Math.min(line, 26) + gap)) * 16 / 9, W * .84)) : wide, thin = plays ? Math.min(line, 26) : line; let y = 0;
+  all.forEach((x, i) => {
+    let w = pw, h = k < 0 ? shut : thin; if (i === k) { const a = parseFloat(x.style.getPropertyValue('--a')) || 16 / 9; h = pw * 9 / 16; w = Math.min(pw, h * a); h = w / a; }
+    x.style.setProperty('--y', y.toFixed(1) + 'px'); x.style.setProperty('--h', h.toFixed(1) + 'px'); x.style.setProperty('--w', w.toFixed(1) + 'px'); y += h + gap;
+  });
+  row.style.setProperty('--pw', pw.toFixed(1) + 'px'); row.style.height = Math.max(sum, y - gap).toFixed(1) + 'px';
 }
-const hang = () => { $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, $('.screen', row) ? .74 : .5); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); stroll(f); void f.offsetWidth; f.classList.remove('set'); }); };
+const hang = () => { $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, !!$('.screen', row)); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); stroll(f); void f.offsetWidth; f.classList.remove('set'); }); };
 addEventListener('resize', () => hang());
 let wait;
-function widen(x, hand) {
+function widen(x) {
   if (!x || x.matches('.open')) return; const row = x.parentElement, all = $$('.slit', row);
-  all.forEach(y => { if (y !== x) y.undo?.(); y.classList.toggle('open', y === x); }); row.classList.add('live'); panes(row, all.indexOf(x), .5, hand);
+  all.forEach(y => { if (y !== x) y.undo?.(); y.classList.toggle('open', y === x); }); row.classList.add('live'); panes(row, all.indexOf(x));
 }
 // only a hand that really moves opens a film, never the strips sliding under a resting one
 let over = null, mx = -1, my = -1, mt = 0;
 const writing = () => !!document.activeElement?.isContentEditable; // in the studio a text is being written
-const which = t => { const b = t.closest?.('.titles button'); return b ? $$('.slit', b.closest('.slits'))[[...b.parentElement.children].indexOf(b)] : t.closest?.('.slit') || null; };
+const which = t => t.closest?.('.slit') || null;
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; const fast = Math.hypot(e.clientX - mx, e.clientY - my) / Math.max(1, e.timeStamp - mt) > .45; mx = e.clientX; my = e.clientY; mt = e.timeStamp;
   const x = which(e.target); if (x !== over || fast) { clearTimeout(wait); wait = 0; } over = x; // a hand on its way to somewhere else changes nothing
-  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x, [mx, my]); }, 90);
+  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 90);
 }, { passive: true });
 addEventListener('focusin', e => { if (opens() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
 // some rows close again when the hand has left (never while a film plays)
@@ -340,12 +335,12 @@ function start(b) {
   else { el = document.createElement('iframe'); el.src = b.dataset.embed; el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.referrerPolicy = 'strict-origin-when-cross-origin'; el.title = b.getAttribute('aria-label'); }
   // the film takes the exact place of its picture; "Play" becomes "Stop"
   const p = $('.play', b.closest('figure,.flow,.slit')); if (p) p.textContent = 'Stop';
-  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; box.append(el); panes(row, $$('.slit', row).indexOf(box), .74); } else box.prepend(el); el.focus({ preventScroll: true });
+  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; box.append(el); panes(row, $$('.slit', row).indexOf(box), true); } else box.prepend(el); el.focus({ preventScroll: true });
   box.undo = () => { el.remove(); had.forEach(n => { n.hidden = false; }); if (p) p.textContent = 'Play'; delete box.undo; if (row) panes(row, $$('.slit', row).indexOf(box)); };
 }
 addEventListener('click', e => {
   const b = e.target.closest('button'), a = e.target.closest('a'), x = which(e.target);
-  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x, [e.clientX, e.clientY]); return; } if (b?.closest('.titles')) return;
+  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x); return; }
   const stand = e.target.closest('.stand'); if (stand && opens2() && !stand.matches('.near-by')) { e.preventDefault(); stroll(stand.closest('.walk'), stand, [e.clientX, e.clientY]); return; }
   if (b) {
     if (b.matches('.next')) jump(shown + 1);

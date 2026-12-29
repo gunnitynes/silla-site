@@ -38,14 +38,13 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const face = (r, k, alt = NAME) => { const f = C.faces[k]; return `<img class="w face ${k === 'whole' || f.whole ? 'whole' : h(k)}" data-tone="${f.tone}" data-src="${r}${f.src}" width="${f.size[0]}" height="${f.size[1]}" alt="${h(alt)}"${at('face:' + k)}>`; };
   const head = (title, sub = '') => `<div class="head${NAV.some(n => n[1] === title) ? ' same' : ''}"><h1>${h(title)}</h1>${sub ? `<p>${h(sub)}</p>` : ''}</div>`;
   const img = (r, i, alt = '') => `<img class="w" data-src="${big(r, i)}" alt="${h(alt)}">`;
-  /* films as a wall of windows; the frames between them move, so one can open while the others stay in sight */
+  /* films as lines, one under the other: one can open while the others stay in sight */
   const slits = (r, works, title, { sub = '', under = '' } = {}) => {
-    let o = head(title, sub) + `<section class="slits${under ? ' short' : ''} closed low${works.length > 9 ? ' lots' : ''}" style="--n:${works.length}">`;
+    let o = head(title, sub) + `<section class="slits closed low">`;
     works.forEach((w, n) => {
       const [x, y] = size[w.pic] || [1280, 720];
-      o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)};--k:${n}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap"><div class="say">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `${T(w.k + '.d', w.d)}<br>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div></div>';
+      o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap"><div class="say">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `<span class="long">${T(w.k + '.d', w.d)}<br></span>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div></div>';
     });
-    o += `<div class="titles" aria-hidden="true">${works.map(w => `<button tabindex="-1">${h(w.t)}</button>`).join('')}</div>`;
     return o + '</section>' + (under ? `<section class="under">${under}</section>` : '');
   };
   /* works one at a time, with the strip below */

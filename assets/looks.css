@@ -46,7 +46,7 @@ html:has(.size-small){font-size:14.5px}html:has(.size-large){font-size:19px}html
  :is(.menu-top,.menu-word).stage .head{position:fixed}
  :is(.menu-top,.menu-word) .work figcaption{width:min(420px,38vw);bottom:22px;max-height:76px;overflow:hidden}
  :is(.menu-top,.menu-word) .strip{left:calc(var(--pad) + min(450px,40vw))}
- :is(.menu-top,.menu-word) .low{margin-top:128px;--rest:296px}:is(.menu-top,.menu-word) .low.short{--rest:360px}:is(.menu-top,.menu-word) .low .slit{scroll-margin-top:128px}
+ :is(.menu-top,.menu-word) .low{margin-top:128px}:is(.menu-top,.menu-word) .low .slit{scroll-margin-top:128px}
 }
 
 /* all works at once: rows of equal height, every work whole and in its order */
@@ -72,12 +72,12 @@ html:has(.size-small){font-size:14.5px}html:has(.size-large){font-size:19px}html
  .art-names .wall:not(:has(.hang:hover,.hang:focus-within)) div:first-child .hang:first-child .leaf,.art-names .hang:is(:hover,:focus-within) .leaf{opacity:1}
 
  /* films without the moving windows */
- .films-grid .slits,.films-roll .slits{width:auto;height:auto;aspect-ratio:auto;margin-top:var(--top);margin-bottom:80px;display:grid;gap:46px 24px;align-items:start}
+ .films-grid .slits,.films-roll .slits{width:auto;height:auto!important;margin-top:var(--top);margin-bottom:80px;display:grid;gap:46px 24px;align-items:start}
  .films-grid .slits{grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))}.films-roll .slits{gap:10vh;width:min(100vw - var(--side) - var(--pad),(100vh - 200px)*1.78)}
  :is(.films-grid,.films-roll) .slit{height:auto;scroll-margin-top:var(--top)}
  :is(.films-grid,.films-roll) .hole{position:static;border-radius:0;width:100%;height:auto;aspect-ratio:16/9;background:none}:is(.films-grid,.films-roll) .hole img{object-fit:contain;object-position:left bottom}
- :is(.films-grid,.films-roll) .slit :is(video,iframe){height:auto;aspect-ratio:16/9}:is(.films-grid,.films-roll) .titles{display:none}
- :is(.films-grid,.films-roll) .cap{position:static;opacity:1;visibility:visible;max-width:33em;padding-top:9px}:is(.films-grid,.films-roll) :is(.say,.told){display:block;white-space:normal}:is(.films-grid,.films-roll) .told br{display:inline}:is(.films-grid,.films-roll) :is(.told,.play){margin-left:0}
+ :is(.films-grid,.films-roll) .slit :is(video,iframe){height:auto;aspect-ratio:16/9}:is(.films-grid,.films-roll) .slit :is(.told br,.play,.more-on,.long){display:inline!important}
+ :is(.films-grid,.films-roll) .cap{position:static;display:block;height:auto;cursor:auto;max-width:33em;padding:9px 0 0}:is(.films-grid,.films-roll) :is(.say,.told){display:block;white-space:normal;font-size:1rem;opacity:1}:is(.films-grid,.films-roll) .told br{display:inline}:is(.films-grid,.films-roll) :is(.told,.play){margin-left:0}
  :is(.films-grid,.films-roll) .under{margin-top:0}
 }
 @media(max-width:820px){.sheet{padding-top:var(--top)}.works-grid .sheet{gap:22px 12px}.works-grid .sheet figure{flex-basis:calc(var(--a)*150px);max-width:100%}.works-grid .sheet figcaption{font-size:.9rem}}
