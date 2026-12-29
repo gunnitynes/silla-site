@@ -44,6 +44,11 @@ function texture(src) {
   for (const [k, w] of [['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['MIN_FILTER', mips ? 'LINEAR_MIPMAP_LINEAR' : 'LINEAR'], ['MAG_FILTER', 'LINEAR']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[w]);
   return x;
 }
+/** a picture for the ground: small and soft, so that the water and the dots can carry it */
+function pane(img) {
+  const c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight)); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const x = texture(c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return x;
+}
 if (gl) try {
   plate = prog(VBOX, FPLATE); facing = prog(VBOX, FFACE); shade = prog(VBOX, FSHADE); pour = prog(VFULL, FPOUR);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -107,7 +112,7 @@ function draw(t) {
   const dt = Math.min(1, (t - last) / 1000), h = innerHeight; last = t; if (!still) clock += Math.min(dt, .1); const T = clock + 20;
   settle(choose());
   for (const w of works) { const ok = w.img.complete && w.img.naturalWidth && (!ready || w.tex), g = ok ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 7 : 3.4))); if (w.up > .985 && g === 1) w.up = 1; if (w.face && ready && poured < 1) w.up = g; if (!ready) w.img.style.opacity = w.up; }
-  for (const w of peeks.values()) { const ok = w.img.naturalWidth && (!ready || w.tex), g = ok ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 8 : 4.2))); if (w.up > .985 && g === 1) w.up = 1; if (!ready) w.img.style.opacity = w.up; }
+  for (const w of peeks.values()) { const g = w.tex ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 4.5 : 3.6))); if (w.up < .003 && !g) w.up = 0; if (w.up > .985 && g) w.up = 1; }
   if (!ready || vid.readyState < 2) return;
   const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * d), H = Math.round(cv.clientHeight * d);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -115,7 +120,8 @@ function draw(t) {
   let fresh = false;
   works.forEach((w, i) => { if (!w.tex) { if (!fresh && w.goal > 0 && w.img.complete && w.img.naturalWidth) { w.tex = texture(w.img); fresh = true; } } else if (w.up < .004 && !w.goal && works.length > 3 && Math.abs(i - Math.max(shown, 0)) > 2) { gl.deleteTexture(w.tex); w.tex = null; } });
 
-  for (const [k, w] of peeks) { if (w.goal && w.img.complete && w.img.naturalWidth && w.src !== w.img.src) { if (w.tex) gl.deleteTexture(w.tex); w.tex = texture(w.img); w.src = w.img.src; break; } if (peeks.size > 8 && !w.goal && w.up < .004) { if (w.tex) gl.deleteTexture(w.tex); w.img.remove(); peeks.delete(k); break; } }
+  for (const [k, w] of peeks) { if (w.goal && !w.tex && w.img.complete && w.img.naturalWidth) { w.tex = pane(w.img); break; } if (peeks.size > 24 && !w.goal && !w.up) { if (w.tex) gl.deleteTexture(w.tex); peeks.delete(k); break; } }
+  const two = [...peeks.values()].filter(w => w.tex && w.up).sort((p, q) => q.up - p.up);
 
   // the ground
   const e = 1 - Math.exp(-dt * 5); soft = soft.map((x, i) => hand[i] < -900 ? -999 : x < -900 ? hand[i] : x + (hand[i] - x) * e);
@@ -124,6 +130,8 @@ function draw(t) {
   const P = makePool(pool, W, H, G.scale * Math.min(1, (tone ? 2 : 1.5) / d)); gl.bindFramebuffer(gl.FRAMEBUFFER, P.fb); gl.viewport(0, 0, P.w, P.h); gl.disable(gl.BLEND); gl.useProgram(G.p);
   gl.uniform1i(G.u('v'), 0); gl.uniform1i(G.u('t'), 1); gl.uniform2f(G.u('R'), innerWidth, H / d); gl.uniform2f(G.u('M'), ...soft); gl.uniform2f(G.u('vs'), vid.videoWidth, vid.videoHeight); gl.uniform1f(G.u('T'), T); gl.uniform1f(G.u('S'), /(menu|works|films)-/.test(body.className) ? .55 : 1);
   gl.uniform2f(G.u('lv'), ...(vid.dataset.levels || '.27,.52').split(',').map(Number)); if (own.paper) { gl.uniform3f(G.u('PAPER'), ...(look.paper ? rgb(look.paper) : own.paper)); gl.uniform3f(G.u('INK'), ...(look.ink ? rgb(look.ink) : own.ink)); }
+  for (const n of [0, 1]) { gl.activeTexture(gl.TEXTURE3 + n); gl.bindTexture(gl.TEXTURE_2D, two[n]?.tex || blank); gl.uniform1i(G.u(n ? 'pB' : 'pA'), 3 + n); }
+  gl.uniform4f(G.u('pk'), two[0]?.up || 0, two[1]?.up || 0, two[0]?.a || 1, two[1]?.a || 1); gl.uniform1f(G.u('lx'), listEnd);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blank);
   calm += ((away() ? 1 : 0) - calm) * (1 - Math.exp(-dt * 5));
   if (tone) { const w = works[shown], to = w?.face && w.img.dataset.tone ? rgb(w.img.dataset.tone) : rgb(body.dataset.tone); tone = tone.map((x, i) => x + (to[i] - x) * (1 - Math.exp(-dt * 4))); gl.uniform3f(G.u('tone'), ...tone); }
@@ -147,7 +155,6 @@ function draw(t) {
     if (G.shadow) { const m = 48 * d; gl.useProgram(shade.p); gl.uniform4f(shade.u('box'), x - m + 5 * d, y - m + 13 * d, a + 2 * m, b + 2 * m); gl.uniform1f(shade.u('a'), G.shadow * w.up * w.up); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.useProgram(plate.p); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.uniform4f(plate.u('box'), x, y, a, b); gl.uniform1f(plate.u('up'), w.up); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  for (const w of peeks.values()) { if (!w.tex || w.up < .004) continue; const [x, y, a, b] = fit(w).map(n => Math.round(n * d)); gl.useProgram(plate.p); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.uniform4f(plate.u('box'), x, y, a, b); gl.uniform1f(plate.u('up'), w.up); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   root.classList.add('gl');
 }
 let lx = 0, ly = 0;
@@ -163,46 +170,25 @@ let intent, open = null;
 const beside = () => side() && !body.matches('.menu-top'); // the first design: list, thread and picture beside the words
 function unfold(li) {
   clearTimeout(intent); if (li && !$('ul', li) && !beside()) li = null; if (li === open) return; open = li; at = null;
-  $$('#menu .m>li').forEach(x => { x.classList.toggle('open', x === li); x.classList.remove('lit'); $('.more', x)?.setAttribute('aria-expanded', x === li); });
+  $$('#menu .m>li').forEach(x => { x.classList.toggle('open', x === li); $('.more', x)?.setAttribute('aria-expanded', x === li); });
   $('#menu').classList.toggle('out', !!li && side()); const u = li && $('ul', li);
   if (u && beside()) { // the first page of the list stands level with its word, if there is room below
-    const r = li.getBoundingClientRect(), a = $('a', u); $$('a', u).forEach(q => q.style.removeProperty('--near')); u.style.top = Math.max(12 - r.top, Math.min(r.height / 2 - a.offsetTop - a.offsetHeight / 2, innerHeight - 18 - r.top - u.offsetHeight)) + 'px'; string(li, null, true); root.style.setProperty('--from', Math.max(...$$('a', u).map(q => q.getBoundingClientRect().right)) + 30 + 'px');
+    const r = li.getBoundingClientRect(), a = $('a', u); $$('a', u).forEach(q => q.style.removeProperty('--off')); u.style.top = Math.max(12 - r.top, Math.min(r.height / 2 - a.offsetTop - a.offsetHeight / 2, innerHeight - 18 - r.top - u.offsetHeight)) + 'px'; listEnd = Math.max(...$$('a', u).map(q => q.getBoundingClientRect().right)) || listEnd; if (ready) $$('a[data-peek]', u).forEach(fetchPeek);
   }
   if (u && !side() && !$('.tiny', u)) $$('a[data-peek]', u).forEach(a => { const i = new Image(); i.className = 'tiny'; i.alt = ''; i.src = a.dataset.peek.split('|')[2]; a.append(i); });
-  if (!u) svg?.classList.remove('on');
   rise(li && beside() ? li.firstElementChild : null);
 }
-/* the thread: one end is tied to the word, the other follows the hand down the list */
-let svg = null, tie = null, spin = 0;
-function string(li, a, now) {
-  if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'thread'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = '<path/><circle r="2.2"/>'; }
-  if (svg.parentNode !== $('#menu')) $('#menu').append(svg); const u = $('ul', li); svg.classList.toggle('on', !!u); if (!u) return;
-  const w = li.firstElementChild.getBoundingClientRect(), all = $$('a', u), t = a || all.reduce((p, q) => { const d = z => { const r = z.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - w.top - w.height / 2); }; return d(q) < d(p) ? q : p; }), r = t.getBoundingClientRect(), to = r.top + r.height / 2;
-  const x0 = w.right + 9, y0 = w.top + w.height / 2 + 1, x1 = r.left - 9, clear = Math.min(x1 - 34, Math.max(x0, ...$$('#menu .m>li>a').map(q => q.getBoundingClientRect().right + 7))); tie = { clear, x0, y0, x1, to, y: now || !tie ? y0 : tie.y, v: now || !tie ? 0 : tie.v, len: now ? 0 : tie?.len ?? 0 }; if (!spin) { spin = requestAnimationFrame(pull); }
-}
-let pt = 0;
-function pull(t) {
-  const d = Math.min(.034, (t - pt) / 1000 || .016); pt = t; const k = tie; if (still) { k.y = k.to; k.v = 0; k.len = 1; } else { for (let i = 0; i < 2; i++) { k.v += ((k.to - k.y) * 300 - k.v * 25) * d / 2; k.y += k.v * d / 2; } k.len = Math.min(1, k.len + d / .28); }
-  const e = 1 - (1 - k.len) ** 3, x = k.x0 + (k.x1 - k.x0) * e, b = Math.max(k.x0, Math.min(k.clear, x)), m = (x - b) * .6, sag = Math.max(-26, Math.min(26, k.v * .02)); const [p, c] = svg.children;
-  p.setAttribute('d', `M${k.x0} ${k.y0}H${b}C${b + m} ${k.y0} ${x - m} ${k.y - sag} ${x} ${k.y}`); c.setAttribute('cx', x); c.setAttribute('cy', k.y);
-  spin = open && (k.len < 1 || Math.abs(k.v) > .5 || Math.abs(k.to - k.y) > .1) ? requestAnimationFrame(pull) : 0;
-}
-/* the picture: the page under the hand comes up through the ground, the same way the works do */
-const peeks = new Map(); let peekBox = null;
-function rise(a) {
-  for (const p of peeks.values()) p.goal = 0; if (!a?.dataset.peek) return;
-  const [lo, hi] = a.dataset.peek.split('|').map(u => new URL(u, location.href).href); let p = peeks.get(hi);
-  if (!peekBox) { peekBox = document.createElement('div'); peekBox.className = 'peek'; peekBox.setAttribute('aria-hidden', 'true'); body.append(peekBox); }
-  if (!p) { p = { img: new Image(), up: 0, goal: 0, tex: null, sec: true, src: '' }; p.img.alt = ''; p.img.src = lo; peekBox.append(p.img); peeks.set(hi, p); if (hi !== lo) { const b = new Image(); b.onload = () => { p.img.src = hi; }; p.img.addEventListener('load', () => { if (!b.src) b.src = hi; }, { once: true }); } }
-  peeks.delete(hi); peeks.set(hi, p); p.goal = 1; // the last one asked for lies on top
-}
-/** light falls on the names near the hand */
+/* the picture: the ground itself takes on the page under the hand (assets/grounds.js) */
+const peeks = new Map(); let listEnd = 400;
+const fetchPeek = a => { const u = new URL(a.dataset.peek.split('|')[0], location.href).href; let p = peeks.get(u); if (!p) { p = { img: new Image(), up: 0, goal: 0, tex: null, a: 1 }; p.img.onload = () => { p.a = p.img.naturalWidth / p.img.naturalHeight; }; p.img.src = u; peeks.set(u, p); } return p; };
+function rise(a) { for (const p of peeks.values()) p.goal = 0; if (a?.dataset.peek && ready) fetchPeek(a).goal = 1; }
+/** the name under the hand is sharp; the others sink, the further away the deeper */
 let at = null;
 function shine(e) {
   if (!open || !beside() || e.pointerType !== 'mouse') return; const u = $('ul', open); if (!u) return;
-  if (!u.contains(e.target)) { if (e.target.closest?.('.m>li>a') && open.matches('.lit')) { open.classList.remove('lit'); at = null; $$('a', u).forEach(q => q.style.removeProperty('--near')); string(open, null); rise(open.firstElementChild); } return; }
-  open.classList.add('lit'); let best = null, least = 1e9; $$('a', u).forEach(q => { const r = q.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - e.clientY); if (d < least) { least = d; best = q; } q.style.setProperty('--near', (.5 + .5 * Math.exp(-((d / (r.height * 1.1)) ** 2))).toFixed(3)); });
-  if (best !== at) { at = best; string(open, best); rise(best); }
+  if (!u.contains(e.target)) { if (e.target.closest?.('.m>li>a') && at) { at = null; $$('a', u).forEach(q => q.style.removeProperty('--off')); rise(open.firstElementChild); } return; }
+  const all = $$('a', u), mid = q => { const r = q.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - e.clientY); }, best = all.reduce((p, q) => mid(q) < mid(p) ? q : p);
+  if (best !== at) { at = best; const k = all.indexOf(best); all.forEach((q, i) => q.style.setProperty('--off', Math.min(1, Math.abs(i - k) ? .45 + .2 * (Math.abs(i - k) - 1) : 0).toFixed(2))); rise(best); }
 }
 addEventListener('pointermove', shine, { passive: true });
 const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').setAttribute('aria-label', on ? 'Close' : 'Menu'); $('.burger span').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
@@ -216,38 +202,54 @@ addEventListener('pointerover', e => {
   if (li) { if (li !== open) intent = setTimeout(() => unfold(li), open ? (toward ? 340 : 110) : 90); } else if (open) intent = setTimeout(() => unfold(null), 320);
 });
 document.documentElement.addEventListener('pointerleave', () => { hand = [-999, -999]; if (side()) intent = setTimeout(() => unfold(null), 260); });
-addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visible')) return; const li = e.target.closest('.m>li'); unfold(li); if (li && beside() && e.target.closest('ul')) { string(li, e.target); rise(e.target); } });
+addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visible')) return; const li = e.target.closest('.m>li'); unfold(li); if (li && beside() && e.target.closest('ul')) rise(e.target); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#menu.full')) phone(false); else unfold(null); } });
 addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); });
 
-/* ---------- films: a wall of windows, one opens at a time ---------- */
-/** where every window stands, in parts of the whole wall. k: the open one (-1: none), part: how much of the wall it may take */
-function panes(row, k = -1, part = .6) {
-  const all = $$('.slit', row), n = all.length, R = n < 3 ? 1 : n < 9 ? 2 : n < 16 ? 3 : 4, count = Array.from({ length: R }, (_, r) => Math.floor(n / R) + (r < n % R ? 1 : 0));
-  let w = 0, h = 0; if (k >= 0) { const a = (parseFloat(all[k].style.getPropertyValue('--a')) || 16 / 9) / (16 / 9); h = Math.min(part, (part + .08) / a); w = h * a; } // the open window has the shape of its film
-  let i = 0, y = 0; const home = count.findIndex((c, r) => k >= 0 && k < count.slice(0, r + 1).reduce((p, q) => p + q, 0));
-  count.forEach((c, r) => {
-    const H = R === 1 ? (k < 0 ? Math.min(1, 1 / c) : h) : home < 0 ? 1 / R : r === home ? h : (1 - h) / (R - 1); let x = 0;
-    for (let j = 0; j < c; j++, i++) { const W = r !== home || c === 1 ? 1 / c : i === k ? w : (1 - w) / (c - 1), s = all[i].style; s.setProperty('--x', x.toFixed(5)); s.setProperty('--y', y.toFixed(5)); s.setProperty('--w', W.toFixed(5)); s.setProperty('--h', H.toFixed(5)); x += W; }
-    y += H;
-  });
+/* ---------- films: the page is printed in dots, and the films are dots of the same screen, large enough to look into ---------- */
+/** where every film stands. k: the open one (-1: none), part: how wide it opens. the others keep their shape and give way */
+function panes(row, k = -1, part = .5, hand = null) {
+  const all = $$('.slit', row), n = all.length, W = row.clientWidth, H = row.clientHeight, R = n < 4 ? 1 : n < 9 ? 2 : n < 16 ? 3 : 4; if (!W || !H || !n) return;
+  const count = Array(R).fill(Math.floor(n / R)); [...Array(R).keys()].sort((a, b) => a % 2 - b % 2 || a - b).slice(0, n % R).forEach(r => count[r]++);
+  const m = Math.max(...count), even = count.every(q => q === m), pitch = W / (m + (even && R > 1 ? .5 : 0)), rh = H / R, big = Math.min(pitch, R > 1 ? Math.hypot(pitch / 2, rh) : H) / 2 - 3, o = [];
+  count.forEach((q, r) => { for (let i = 0; i < q; i++) { const x = pitch * (i + .5 + (even ? (r % 2 ? .5 : 0) : (m - q) / 2)), g = .64 + .36 * x / W; o.push({ hx: x, hy: rh * (r + .5), r: Math.min(big, rh * .56) * g }); } }); // small where the paper is light, larger towards the far side, like the dots behind them
+  o.forEach(b => { b.x = b.hx; b.y = b.hy = Math.max(b.r, Math.min(H - b.r, b.hy)); }); let box = null;
+  if (k >= 0) {
+    const a = parseFloat(all[k].style.getPropertyValue('--a')) || 16 / 9; let w = W * part, h = w / a; if (h > H * .9) { h = H * .9; w = h * a; }
+    let x = o[k].hx, y = o[k].hy; if (hand) { const q = row.getBoundingClientRect(), hx = hand[0] - q.left, hy = hand[1] - q.top; if (hx > 0 && hx < W && hy > 0 && hy < H) { x = Math.max(hx - w * .42, Math.min(hx + w * .42, x)); y = Math.max(hy - h * .38, Math.min(hy + h * .38, y)); } }
+    x = Math.max(w / 2, Math.min(W - w / 2, x)); y = Math.max(h / 2, Math.min(H - h / 2, y)); box = { x, y, w, h };
+    const s = part > .6 ? .5 : .84, far = W + Math.max(0, Math.min(150, innerWidth - row.getBoundingClientRect().right - 12)); full = o.map(b => b.r);
+    for (let tight = s; tight > s * .4; tight *= .86) { // smaller when it is crowded, until no dot lies on another
+    o.forEach((b, i) => { b.r = full[i] * tight; b.x = b.hx; b.y = b.hy; });
+    for (let t = 0; t < 420; t++) {
+      const pull = t < 340 ? .03 : 0; o.forEach((b, i) => { if (i === k) return; b.x += (b.hx - b.x) * pull; b.y += (b.hy - b.y) * pull; });
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (i === k || j === k) continue; const p = o[i], q = o[j], dx = q.x - p.x || .01, dy = q.y - p.y, d = Math.hypot(dx, dy) || .01, lap = p.r + q.r + 5 - d; if (lap > 0) { const ux = dx / d * lap / 2, uy = dy / d * lap / 2; p.x -= ux; p.y -= uy; q.x += ux; q.y += uy; } }
+      o.forEach((b, i) => { if (i === k) return; const L0 = x - w / 2 - b.r - 6, R0 = x + w / 2 + b.r + 6, T0 = y - h / 2 - b.r - 6, B0 = y + h / 2 + b.r + 6;
+        b.x = Math.max(b.r, Math.min(far - b.r, b.x)); b.y = Math.max(b.r, Math.min(H - b.r, b.y)); if (b.x <= L0 || b.x >= R0 || b.y <= T0 || b.y >= B0) return;
+        const way = [[b.x - L0, 'x', L0, L0 >= b.r], [R0 - b.x, 'x', R0, R0 <= far - b.r], [b.y - T0, 'y', T0, T0 >= b.r], [B0 - b.y, 'y', B0, B0 <= H - b.r]].filter(q => q[3]).sort((p, q) => p[0] - q[0])[0]; if (way) b[way[1]] = way[2]; }); // out of the film's way, to the nearest side that has room
+    }
+    if (!o.some((p, i) => i !== k && o.some((q, j) => j > i && j !== k && Math.hypot(p.x - q.x, p.y - q.y) < (p.r + q.r) * .93))) break;
+    }
+  }
+  const from = box || row.last; row.last = box;
+  all.forEach((el, i) => { const b = o[i], v = i === k ? [box.x - box.w / 2, box.y - box.h / 2, box.w, box.h] : [b.x - b.r, b.y - b.r, b.r * 2, b.r * 2]; ['--x', '--y', '--w', '--h'].forEach((q, z) => el.style.setProperty(q, v[z].toFixed(1) + 'px')); el.style.setProperty('--late', (i === k || !from ? 0 : Math.min(140, Math.hypot(b.hx - from.x, b.hy - from.y) * .16)).toFixed(0) + 'ms'); });
   $$('.titles button', row).forEach((b, j) => b.classList.toggle('on', j === k)); row.style.setProperty('--titles', ($('.titles', row)?.offsetHeight || 0) + 'px');
 }
-const hang = () => $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, $('.screen', row) ? .8 : .6); void row.offsetWidth; row.classList.remove('set'); });
-addEventListener('resize', hang);
+const hang = () => { $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, $('.screen', row) ? .74 : .5); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); stroll(f); void f.offsetWidth; f.classList.remove('set'); }); };
+addEventListener('resize', () => hang());
 let wait;
-function widen(x) {
+function widen(x, hand) {
   if (!x || x.matches('.open')) return; const row = x.parentElement, all = $$('.slit', row);
-  all.forEach(y => { if (y !== x) y.undo?.(); y.classList.toggle('open', y === x); }); row.classList.add('live'); panes(row, all.indexOf(x));
+  all.forEach(y => { if (y !== x) y.undo?.(); y.classList.toggle('open', y === x); }); row.classList.add('live'); panes(row, all.indexOf(x), .5, hand);
 }
 // only a hand that really moves opens a film, never the strips sliding under a resting one
 let over = null, mx = -1, my = -1, mt = 0;
 const writing = () => !!document.activeElement?.isContentEditable; // in the studio a text is being written
-const pane = t => { const b = t.closest?.('.titles button'); return b ? $$('.slit', b.closest('.slits'))[[...b.parentElement.children].indexOf(b)] : t.closest?.('.slit') || null; };
+const which = t => { const b = t.closest?.('.titles button'); return b ? $$('.slit', b.closest('.slits'))[[...b.parentElement.children].indexOf(b)] : t.closest?.('.slit') || null; };
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || !opens() || writing() || (e.clientX === mx && e.clientY === my)) return; const fast = Math.hypot(e.clientX - mx, e.clientY - my) / Math.max(1, e.timeStamp - mt) > .45; mx = e.clientX; my = e.clientY; mt = e.timeStamp;
-  const x = pane(e.target); if (x !== over || fast) { clearTimeout(wait); wait = 0; } over = x; // a hand on its way to somewhere else changes nothing
-  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x); }, 90);
+  const x = which(e.target); if (x !== over || fast) { clearTimeout(wait); wait = 0; } over = x; // a hand on its way to somewhere else changes nothing
+  if (x && !wait && !x.matches('.open') && !$('.screen')) wait = setTimeout(() => { wait = 0; if (x.isConnected && !$('.screen')) widen(x, [mx, my]); }, 90);
 }, { passive: true });
 addEventListener('focusin', e => { if (opens() && e.target.matches(':focus-visible')) widen(e.target.closest('.slit')); });
 // some rows close again when the hand has left (never while a film plays)
@@ -275,6 +277,33 @@ addEventListener('pointermove', e => { const b = scrubbing || (e.pointerType ===
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { scrubbing = null; });
 addEventListener('keydown', e => { const b = e.target.closest?.('.scrub'), d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (b && d) { e.preventDefault(); leaf(b, +b.getAttribute('aria-valuenow') - 1 + d); } });
 
+/* ---------- art: every exhibition is a wall with all its works on it, whole. one is always near; a hand on another brings that one near instead ---------- */
+const opens2 = () => wide();
+function stroll(f, to, hand) {
+  const way = $('.way', f), all = $$('.stand', way), W = way.clientWidth; if (!wide() || !W || !all.length) return; const gap = 10, a = all.map(x => parseFloat(x.style.getPropertyValue('--a'))), sum = l => l.reduce((p, q) => p + q, 0);
+  const B = Math.max(400, Math.min(innerHeight * .74, 660)), R = Math.max(1, Math.round(Math.sqrt(sum(a) * B * .62 / W) - .2)), rows = []; let i = 0, left = sum(a);
+  for (let r = 0; r < R; r++) { const l = [], goal = left / (R - r); let s = 0; while (i < a.length && (r === R - 1 || !l.length || s + a[i] / 2 < goal)) { l.push(i); s += a[i++]; } left -= s; rows.push(l); }
+  const rest = rows.map(l => Math.min((W - gap * (l.length - 1)) / sum(l.map(j => a[j])), B * .42)), near = to || $('.near-by', way) || all[+way.dataset.first] || all[0], k = all.indexOf(near), home = rows.findIndex(l => l.includes(k)); way.style.height = B + 'px'; let y = 0;
+  rows.forEach((l, r) => {
+    const tall = r === home ? B - sum(rest.filter((_, q) => q !== home)) - gap * (R - 1) : rest[r]; let x = 0;
+    if (r !== home) l.forEach(j => { put(j, x, y, a[j] * tall, tall); x += a[j] * tall + gap; });
+    else {
+      const most = W * (l.length > 5 && a[k] < 1.7 ? .46 : .62), wideOf = j => Math.min(a[j] * tall, most), widest = Math.max(...l.map(wideOf)), others = l.length > 1 ? Math.min(rest[r], Math.min(...l.map(j => (W - widest - gap * (l.length + 1)) / (sum(l.map(q => a[q])) - a[j])))) : 0, w = wideOf(k), h = w / a[k];
+      const before = sum(l.filter(j => j < k).map(j => a[j] * others + gap)), after = sum(l.filter(j => j > k).map(j => a[j] * others + gap)), room = W - before - after; let nx = before + (l[0] === k ? 0 : (room - w) / 2); if (hand) { const hx = hand[0] - way.getBoundingClientRect().left; nx = Math.max(before, Math.min(before + room - w, Math.max(hx - w + 16, Math.min(hx - 16, nx)))); }
+      l.forEach(j => { if (j === k) { put(j, nx, y + (tall - h) / 2, w, h); x = W - after + gap; return; } put(j, x, y + (tall - others) / 2, a[j] * others, others); x += a[j] * others + gap; });
+    }
+    y += tall + gap;
+  });
+  function put(j, x, y, w, h) { const s = all[j].style; s.width = w.toFixed(1) + 'px'; s.height = h.toFixed(1) + 'px'; s.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
+  all.forEach(x => x.classList.toggle('near-by', x === near)); $('.which', f).textContent = `${k + 1}/${all.length}${near.dataset.t ? '  ' + near.dataset.t : ''}`; const img = $('img', near); if (img.loading === 'lazy') img.loading = 'eager';
+}
+let strollWait, strollTo = null, sx = 0, sy = 0, st = 0;
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || !opens2()) return; const x = e.target.closest?.('.stand') || null, fast = Math.hypot(e.clientX - sx, e.clientY - sy) / Math.max(1, e.timeStamp - st) > .6; sx = e.clientX; sy = e.clientY; st = e.timeStamp;
+  if (x !== strollTo || fast) { clearTimeout(strollWait); strollWait = 0; } strollTo = x; if (x && !strollWait && !x.matches('.near-by')) strollWait = setTimeout(() => { strollWait = 0; if (x.isConnected) stroll(x.closest('.walk'), x, [sx, sy]); }, 80);
+}, { passive: true });
+addEventListener('focusin', e => { const x = e.target.closest?.('.stand'); if (x && opens2() && e.target.matches(':focus-visible')) stroll(x.closest('.walk'), x); });
+
 /* ---------- all works at once: a click brings one near, another click puts it back ---------- */
 function near(f) {
   const was = $('.near'); if (was) was.classList.remove('near'); const on = f && f !== was; root.classList.toggle('held', !!on); if (!on) return;
@@ -287,20 +316,20 @@ addEventListener('keydown', e => { if (e.key === 'Escape') near(null); });
 let folded = null, nameWait, nameHand = false; const light = document.createElement('canvas'), lit = []; light.width = 44; light.height = 8; const lx2 = light.getContext('2d', { willReadFrequently: true });
 const rests = () => $('.name').matches('.silla');
 function measure() { const n = $('.name'), k = $$('.k', n); if (!k.length) return; const spot = l => { let a = 0, b = 0; for (; l && l !== n; l = l.offsetParent) { a += l.offsetLeft; b += l.offsetTop; } return [a, b]; }; let [x, y] = spot(k[0]); k.forEach(l => { const [a, b] = spot(l); l.style.setProperty('--x', x - a + 'px'); l.style.setProperty('--y', y - b + 'px'); x += l.offsetWidth; }); const m = $('.mr', n); if (m) n.style.setProperty('--mr', `calc(${m.offsetWidth}px + .24em)`); }
-const setFold = on => { folded = on; $('.name').classList.toggle('fold', on); };
+let calmTill = 0; const setFold = on => { calmTill = performance.now() + 750; folded = on; $('.name').classList.toggle('fold', on); };
 function title() {
   const n = $('.name'); $$('i', n).forEach((l, i) => { l.style.setProperty('--n', i); l.style.setProperty('--g', (lit[i] ?? .3).toFixed(2)); }); n.classList.add('now-still'); clearTimeout(nameWait); nameHand = false;
-  const first = folded === null; setFold(first ? rests() || body.matches('.home') : folded); measure(); void n.offsetWidth; n.classList.remove('now-still'); if (folded !== rests()) nameWait = setTimeout(() => setFold(rests()), first ? 2900 : 60);
+  const first = folded === null; setFold(first ? rests() || body.matches('.home') : folded); measure(); void n.offsetWidth; n.classList.remove('now-still'); if (folded !== rests()) nameWait = setTimeout(() => setFold(rests()), first ? 1500 : 40);
 }
 document.fonts?.ready.then(measure); document.fonts?.addEventListener?.('loadingdone', measure); addEventListener('resize', measure);
-for (const [ev, on] of [['pointerover', true], ['pointerout', false]]) addEventListener(ev, e => { const n = e.target.closest?.('.name'); if (!n || e.pointerType !== 'mouse' || (e.relatedTarget && n.contains(e.relatedTarget)) || nameHand === on) return; nameHand = on; clearTimeout(nameWait); nameWait = setTimeout(() => setFold(on ? !rests() : rests()), on ? 130 : 350); });
+for (const [ev, on] of [['pointerover', true], ['pointerout', false]]) addEventListener(ev, e => { const n = e.target.closest?.('.name'); if (!n || e.pointerType !== 'mouse' || (e.relatedTarget && n.contains(e.relatedTarget)) || nameHand === on) return; nameHand = on; clearTimeout(nameWait); nameWait = setTimeout(() => setFold(on ? !rests() : rests()), on ? 60 : 220); });
 let low = 0, high = 1;
 function glow2() { // the glitter on the water, read a few times a second
   try { lx2.drawImage(vid, 0, vid.videoHeight * .5, vid.videoWidth * .7, vid.videoHeight * .4, 0, 0, 44, 8); } catch { return; }
   const d = lx2.getImageData(0, 0, 44, 8).data, l = $$('.name i'), v = l.map((_, i) => { let m = 0; for (let y = 0; y < 8; y++) for (let x = i * 2; x < i * 2 + 3; x++) { const q = (y * 44 + x) * 4; m = Math.max(m, d[q] * .3 + d[q + 1] * .6 + d[q + 2] * .1); } return m / 255; });
   low += (Math.min(...v) - low) * .1; high += (Math.max(...v) - high) * .1; l.forEach((e, i) => { const g = Math.min(1, Math.max(0, (v[i] - low) / Math.max(.06, high - low))); lit[i] = (lit[i] ?? .3) + (g - (lit[i] ?? .3)) * .16; e.style.setProperty('--g', lit[i].toFixed(2)); });
 }
-if (!still) setInterval(() => { if (!document.hidden && vid.readyState > 1) glow2(); }, 66);
+if (!still) setInterval(() => { if (!document.hidden && performance.now() > calmTill && vid.readyState > 1) glow2(); }, 66);
 
 /* ---------- moving about ---------- */
 const jump = i => { const s = works.filter(w => w.sec); if (s.length) s[(i + s.length) % s.length].sec.scrollIntoView({ behavior: 'instant' }); };
@@ -311,12 +340,13 @@ function start(b) {
   else { el = document.createElement('iframe'); el.src = b.dataset.embed; el.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; el.referrerPolicy = 'strict-origin-when-cross-origin'; el.title = b.getAttribute('aria-label'); }
   // the film takes the exact place of its picture; "Play" becomes "Stop"
   const p = $('.play', b.closest('figure,.flow,.slit')); if (p) p.textContent = 'Stop';
-  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; box.append(el); panes(row, $$('.slit', row).indexOf(box), .8); } else box.prepend(el); el.focus({ preventScroll: true });
+  had.forEach(n => { n.hidden = true; }); if (row) { el.className = 'screen'; box.append(el); panes(row, $$('.slit', row).indexOf(box), .74); } else box.prepend(el); el.focus({ preventScroll: true });
   box.undo = () => { el.remove(); had.forEach(n => { n.hidden = false; }); if (p) p.textContent = 'Play'; delete box.undo; if (row) panes(row, $$('.slit', row).indexOf(box)); };
 }
 addEventListener('click', e => {
-  const b = e.target.closest('button'), a = e.target.closest('a'), x = pane(e.target);
-  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x); return; } if (b?.closest('.titles')) return;
+  const b = e.target.closest('button'), a = e.target.closest('a'), x = which(e.target);
+  if (x && opens() && !x.matches('.open')) { e.preventDefault(); widen(x, [e.clientX, e.clientY]); return; } if (b?.closest('.titles')) return;
+  const stand = e.target.closest('.stand'); if (stand && opens2() && !stand.matches('.near-by')) { e.preventDefault(); stroll(stand.closest('.walk'), stand, [e.clientX, e.clientY]); return; }
   if (b) {
     if (b.matches('.next')) jump(shown + 1);
     else if (b.matches('.nearer')) near(b.closest('figure'));

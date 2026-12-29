@@ -75,7 +75,7 @@ html:has(.size-small){font-size:14.5px}html:has(.size-large){font-size:19px}html
  .films-grid .slits,.films-roll .slits{width:auto;height:auto;aspect-ratio:auto;margin-top:var(--top);margin-bottom:80px;display:grid;gap:46px 24px;align-items:start}
  .films-grid .slits{grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))}.films-roll .slits{gap:10vh;width:min(100vw - var(--side) - var(--pad),(100vh - 200px)*1.78)}
  :is(.films-grid,.films-roll) .slit{height:auto;scroll-margin-top:var(--top)}
- :is(.films-grid,.films-roll) .hole{position:static;width:100%;height:auto;aspect-ratio:16/9;background:none}:is(.films-grid,.films-roll) .hole img{object-fit:contain;object-position:left bottom}
+ :is(.films-grid,.films-roll) .hole{position:static;border-radius:0;width:100%;height:auto;aspect-ratio:16/9;background:none}:is(.films-grid,.films-roll) .hole img{object-fit:contain;object-position:left bottom}
  :is(.films-grid,.films-roll) .slit :is(video,iframe){height:auto;aspect-ratio:16/9}:is(.films-grid,.films-roll) .titles{display:none}
  :is(.films-grid,.films-roll) .cap{position:static;opacity:1;visibility:visible;max-width:33em;padding-top:9px}:is(.films-grid,.films-roll) :is(.say,.told){display:block;white-space:normal}:is(.films-grid,.films-roll) .told br{display:inline}:is(.films-grid,.films-roll) :is(.told,.play){margin-left:0}
  :is(.films-grid,.films-roll) .under{margin-top:0}
