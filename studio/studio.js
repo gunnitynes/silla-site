@@ -1,4 +1,4 @@
-import { render, LOOK, contrast, wordsOn, shown, thumb, card, day, h } from './render.js';
+import { render, LOOK, contrast, wordsOn, shown, thumb, menuPics, card, day, h } from './render.js';
 import { SITE, REPO } from './config.js';
 import { Store, Conflict, KeyError, memory, lockFrom, newPassword, seal, open as unseal } from './store.js';
 import * as P from './pictures.js';
@@ -41,7 +41,7 @@ function blocks(p) {
   switch (p) {
     case '': return [el('p', { className: 'hint' }, 'The front page is only the sea and your name. It moves by itself, so there is nothing to look after here. To make it look different, or to use another film, open the design.'), el('button', { className: 'plain', onclick: () => openView('design') }, 'Design')];
     case 'about': return [fields('about', [['text', 'About you', 'paras', 'An empty line starts a new paragraph'], ['mails', 'Email addresses', 'lines', 'One on each line'], ['booking', 'Booking', 'text', 'Also shown on the Tour page']]), list('about.links', 'Links'), photo('about.face')];
-    case 'mr-silla': return [photo('silla.face', true), el('p', { className: 'hint' }, 'The words on this page lead to the four pages below.'), pageRows(['mr-silla/listen', 'mr-silla/videos', 'mr-silla/shows', 'mr-silla/photos'])];
+    case 'mr-silla': return [photo('silla.face', true), menuBlock(), el('p', { className: 'hint' }, 'The words on this page lead to the four pages below.'), pageRows(['mr-silla/listen', 'mr-silla/videos', 'mr-silla/shows', 'mr-silla/photos'])];
     case 'mr-silla/listen': return [list('listen.players', 'Music'), list('listen.links', 'Links'), photo('listen.face')];
     case 'mr-silla/videos': return [list('songs')];
     case 'mr-silla/shows': return [showsBlock(), fields('tour', [['quiet', 'When there are no coming shows, the page says', 'lines']]), photo('tour.face')];
@@ -176,6 +176,11 @@ const INKS = { art: '#1f8c75', breath: '#ed9e1f', wool: '#858719', wood: '#e0663
 function exhibition(k) {
   const e = at(k); return [!shown.exhibition(e) && el('p', { className: 'hint need' }, 'It appears on the site once it has a name and one picture.'), fields(k, [['name', 'Name', 'text'], ['year', 'Year', 'text'], ['place', 'Where and when', 'text', 'For example: Solo exhibition in Gallery Port, August 2027.']]), listBlock(k + '.works', 'Pictures'),
     el('div', { className: 'block' }, el('h2', {}, 'Colour of the sea behind it'), el('div', { className: 'grounds' }, Object.entries(INKS).map(([g, c]) => el('button', { style: `--c:${c}`, 'aria-pressed': String(e.ground === g), 'aria-label': 'Colour ' + c, onclick: () => change(() => { e.ground = g; }) })))), after(k, LISTS.exhibitions)].filter(Boolean);
+}
+/** the picture behind the menu while the hand is on Mr. Silla; the page keeps its own photograph */
+function menuBlock() {
+  const l = menuPics(C), now = l.includes(C.silla.menu) ? C.silla.menu : C.faces[C.silla.face]?.id;
+  return el('div', { className: 'block' }, el('h2', {}, 'Picture in the menu'), el('div', { className: 'menupics' }, l.map((p, i) => el('button', { 'aria-pressed': String(p === now), 'aria-label': 'Picture ' + (i + 1), onclick: () => change(() => { C.silla.menu = p; }) }, picture(p.includes('/') ? p : thumb(p))))), el('p', { className: 'hint' }, 'It shows behind the menu when someone points at Mr. Silla. The photograph on the page stays the same.'));
 }
 function faceBlock(k, whole) { const f = C.faces[at(k)]; return el('div', { className: 'block face' }, el('h2', {}, 'Photograph'), picture(f.src, 'see'), el('button', { className: 'word', onclick: () => choose(false, files => swapFace(k, files[0], whole)) }, 'Use another photograph'), el('p', { className: 'hint' }, whole ? 'It fills the whole window. An upright photograph works best.' : 'The page takes its colour from the wall behind you. A photograph with a plain wall works best.')); }
 

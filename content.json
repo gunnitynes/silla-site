@@ -24,7 +24,8 @@
   "face": "about"
  },
  "silla": {
-  "face": "whole"
+  "face": "whole",
+  "menu": "cdeb8b8c4d0f4a439eae7781aab9dbff"
  },
  "listen": {
   "players": [

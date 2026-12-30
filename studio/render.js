@@ -7,6 +7,8 @@ const PLACE = { sleeve: 'Album and single artwork', poster: 'Posters' };
 export const h = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 export const link = u => /^(https?:|mailto:)/i.test(u || '') ? u : u ? 'https://' + String(u).replace(/^[a-z]+:\/*/i, '') : '';
 export const day = d => `${+d.slice(8)} ${MONTHS[d.slice(5, 7) - 1]}`;
+/** the pictures that can stand for Mr. Silla in the menu: the portraits and the stills of the songs */
+export const menuPics = C => [...new Set([...Object.values(C.faces).map(f => f.id), ...C.songs.map(s => s.pic)].filter(Boolean))];
 export const thumb = i => `img/t/${i.split('/').pop().split('.')[0]}.jpg`;
 export const card = i => `img/share/${i.split('/').pop().split('.')[0].replace(/-900$/, '')}.jpg`;
 /** the design. these are the values of the site as it was first made; content.json only needs what differs. '' for a colour: each page has its own, and the name follows the other words */
@@ -63,7 +65,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   };
   // what the menu shows of each page while the hand is on its name: small picture | large picture | thumbnail
   const FP = k => C.faces[k]?.id, first = l => l[0]?.id;
-  const PEEK = { 'mr-silla': FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': SO[0]?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
+  const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': SO[0]?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
   EX.forEach(e => { PEEK[`art/${e.slug}/`] = e.cover || e.works[0].id; }); VI.forEach(v => { PEEK[`music-video-work/${v.slug}/`] = v.pic; }); CO.forEach((c, n) => { PEEK[`commercial-music/#w${n + 1}`] = c.pic; });
   const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}"` : '';
   const menu = (r, path) => {

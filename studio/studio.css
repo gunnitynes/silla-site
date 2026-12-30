@@ -64,3 +64,4 @@ textarea{resize:none;field-sizing:content;min-height:2.6em;line-height:1.4}
 .hint.after{margin-top:10px}.secret{font:500 1.35rem/1.4 "Courier New",Courier,monospace;padding:14px 16px;margin:10px 0;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 .door details{color:var(--soft);line-height:1.4}.door summary{color:var(--blue);cursor:pointer;margin-bottom:6px}
 .shut::before{content:"Opening the studio";position:fixed;inset:0;display:grid;place-items:center;color:var(--soft);background:#f1f0ea;opacity:0;animation:opening .4s .7s forwards}@keyframes opening{to{opacity:1}}
+.menupics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.menupics button{padding:0;aspect-ratio:1}.menupics img{display:block;width:100%;height:100%;object-fit:cover}.menupics [aria-pressed=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--blue)}

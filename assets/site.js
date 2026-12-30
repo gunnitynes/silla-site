@@ -50,11 +50,7 @@ function pane(img) {
   // every picture gets the same middle tone and the same soft range: dark ones come up, light ones go down
   const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Float32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
   let sum = 0; const below = Array.from(bins, x => (sum += x) / n - x / n / 2), level = f => below.findIndex(x => x >= f), lo = Math.max(0, level(.02)), hi = Math.max(lo + 30, level(.98) < 0 ? 255 : level(.98)), raw = below.map((x, i) => .5 * x + .5 * Math.min(1, Math.max(0, (i - lo) / (hi - lo)))), mean = raw.reduce((p, x, i) => p + x * bins[i], 0) / n;
-  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78))); for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = curve[l | 0], k = Math.min(1.7, t / Math.max(1, l)), add = t - l * k; for (let j = i; j < i + 3; j++) b[j] = b[j] * k + add; }
-  // a picture in very loud colours (the yellow of Ladder) is calmed until it is no louder than the others
-  let loud = 0, mid = 0; for (let i = 0; i < b.length; i += 16) { loud += Math.max(b[i], b[i + 1], b[i + 2]) - Math.min(b[i], b[i + 1], b[i + 2]); mid += lum(i); }
-  const hue = Math.min(1, 50 * n / Math.max(1, loud)), soft = hue < .9 ? hue : 1, flat = Math.sqrt(soft); mid /= n; if (soft < 1) for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = mid + (l - mid) * flat; for (let j = i; j < i + 3; j++) b[j] = t + (b[j] - l) * soft; }
-  q.putImageData(m, 0, 0);
+  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78))); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
   const x = texture(c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return x;
 }
 if (gl) try {
