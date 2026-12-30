@@ -10,7 +10,7 @@
 .title-helvetica .name{font-family:Helvetica,Arial,Arimo,sans-serif;font-weight:700;letter-spacing:-.03em}
 .caps-no .name{text-transform:none}
 html:has(.size-small){font-size:14.5px}html:has(.size-large){font-size:19px}html:has(.letters-times:not(.size-small,.size-large)){font-size:17.5px}
-@media(min-width:821px) and (min-height:621px){.size-large .head,.letters-times .head{top:396px}}
+@media(min-width:821px) and (min-height:621px){.size-large .head,.letters-times .head{top:456px}}
 
 /* the name, large over the front page */
 .name-large.home .name{position:fixed;left:var(--pad);bottom:.16em;margin:0;font-size:min(13.6vw,27vh);line-height:.86;letter-spacing:-.045em}
@@ -25,7 +25,7 @@ html:has(.size-small){font-size:14.5px}html:has(.size-large){font-size:19px}html
  .menu-top.home.name-large .corner{justify-content:flex-start;padding-left:var(--pad)}
  .menu-top .name{white-space:nowrap}
  .menu-top .m{display:flex;gap:clamp(12px,2.1vw,34px);margin-top:12px}
- .menu-top .m>li{width:auto;padding:0;display:block}.menu-top .m>li>a{white-space:nowrap}
+ .menu-top .m>li{width:auto;padding:0;display:block}.menu-top .m>li>a{white-space:nowrap;padding:10px 0}
  :is(.menu-top,.menu-word) .m ul{font-size:1rem;line-height:1.4;max-width:none}:is(.menu-top,.menu-word) .m ul a{padding:7px 0}
  .menu-top .m ul{left:0;top:100%!important;width:290px;margin:0;padding:4px 0 40px}.menu-top .m>li:nth-last-child(-n+2) ul{left:auto;right:0;width:230px}
  .menu-top .m ul a{transform:translateY(-8px)}.menu-top .m .open ul a{transform:none;opacity:1;transition:opacity .35s,transform .5s cubic-bezier(.2,.75,.15,1)}.menu-top .m ul.many a{padding:5px 0}

@@ -67,7 +67,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const FP = k => C.faces[k]?.id, first = l => l[0]?.id;
   const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': SO[0]?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
   EX.forEach(e => { PEEK[`art/${e.slug}/`] = e.cover || e.works[0].id; }); VI.forEach(v => { PEEK[`music-video-work/${v.slug}/`] = v.pic; }); CO.forEach((c, n) => { PEEK[`commercial-music/#w${n + 1}`] = c.pic; });
-  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${/^(art|commercial-music)\b/.test(k) ? .45 : ''}"` : '';
+  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${/^(art|commercial-music)\b/.test(k) ? .45 : ''}|${/^(art|music-video-work|design)\b/.test(k) ? 1 : ''}"` : '';
   const menu = (r, path) => {
     const cur = path.split('/')[0]; let o = '';
     for (const [s, n] of NAV) {
@@ -105,7 +105,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
 
   page('mr-silla', 'Mr. Silla', r => head('Mr. Silla') + face(r, C.silla.face, 'Mr. Silla') + '<nav class="onward" aria-label="Mr. Silla">' + SUBS['mr-silla'].map(([u, t]) => `<a href="${u}">${h(t)}</a>`).join('') + '</nav>', { cls: 'mixed', desc: 'Mr. Silla: listen, watch and shop.', image: og2(C.silla.face), portrait: C.silla.face });
   const spotify = u => (/open\.spotify\.com\/(?:intl-\w+\/)?(?:embed\/)?((?:album|playlist|track|artist)\/\w+)/.exec(u) || [])[1];
-  page('mr-silla/listen', 'Listen + Shop, Mr. Silla', r => `<section class="flow"><h1 hidden>Listen + Shop</h1><p class="doors">${links(C.listen.links, 'listen.links')}</p><div class="albums">${C.listen.players.filter(p => spotify(p.u)).map(p => `<iframe title="${h(p.t)} on Spotify" loading="lazy" src="https://open.spotify.com/embed/${spotify(p.u)}" allow="encrypted-media; fullscreen"></iframe>`).join('')}</div>
+  page('mr-silla/listen', 'Listen + Shop, Mr. Silla', r => `<section class="flow shop"><h1 hidden>Listen + Shop</h1><div class="albums">${C.listen.players.filter(p => spotify(p.u)).map(p => `<div class="album"><iframe title="${h(p.t)} on Spotify" loading="lazy" src="https://open.spotify.com/embed/${spotify(p.u)}" allow="encrypted-media; fullscreen"></iframe></div>`).join('')}</div><p class="doors">${links(C.listen.links, 'listen.links')}</p>
 </section>${face(r, C.listen.face)}`, { cls: 'mixed', desc: 'Listen to Mr. Silla.', image: og2(C.listen.face), portrait: C.listen.face });
   page('mr-silla/videos', 'Videos, Mr. Silla', r => slits(r, SO, 'Videos', { sub: 'Mr. Silla' }), { cls: 'mixed', desc: 'Videos by Mr. Silla.', image: og2('videos') });
   /* every show is written down once; the browser moves a show to the past when its day is over (assets/site.js) */
@@ -146,6 +146,6 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   });
 
   for (const [u, t, ws] of [['design', 'Design', DE], ['design/artwork', PLACE.sleeve, DE.filter(d => d.kind !== 'poster')], ['design/posters', PLACE.poster, DE.filter(d => d.kind === 'poster')]]) page(u, t, r => stage(r, ws, t), { cls: sheet ? 'mixed' : '', desc: t + ' by Sigurlaug Gísladóttir.', image: og((ws[1] || ws[0])?.id) });
-  page('commercial-music', 'Commercial music', r => slits(r, CO, 'Commercial music', { under: C.commercial.intro.map((p, i) => `<p>${T('commercial.intro.' + i, p)}</p>`).join('') }), { cls: 'mixed', desc: C.commercial.intro[0], image: CO[0]?.pic });
+  page('commercial-music', 'Commercial music', r => slits(r, CO, 'Commercial music', { high: true, under: C.commercial.intro.map((p, i) => `<p>${T('commercial.intro.' + i, p)}</p>`).join('') }), { cls: 'mixed', desc: C.commercial.intro[0], image: CO[0]?.pic });
   return pages;
 }

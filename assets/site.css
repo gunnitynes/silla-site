@@ -36,7 +36,7 @@ html:not(.gl) body:not([data-bg=sea]) #sea{display:none}
 .name.fold .mr{transform:none;opacity:1}.name.fold .row{translate:var(--mr,0) 0}.name.now-still :is(i,.mr,.row){transition:none!important}
 .burger,.more{display:none}
 .m{margin-top:15px}
-.m>li>a{display:block;padding:10px 0;width:max-content}
+.m>li>a{display:block;padding:15px 0;width:max-content}
 .now{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 @media(min-width:821px){
  .m>li{position:relative;display:flex;align-items:center;width:188px;padding-left:var(--pad);pointer-events:none}.m>li>a,.m>li.open{pointer-events:auto}
@@ -55,7 +55,7 @@ html:not(.gl) body:not([data-bg=sea]) #sea{display:none}
 .m .tiny{display:none}
 
 /* one work at a time. every section is only a length of scroll; the work itself stays still */
-.head{position:fixed;z-index:2;left:var(--pad);top:366px;width:calc(var(--side) - 2*var(--pad));line-height:1.32}
+.head{position:fixed;z-index:2;left:var(--pad);top:426px;width:calc(var(--side) - 2*var(--pad));line-height:1.32}
 .head p{opacity:.72}
 @media(min-width:821px){.head.same{position:absolute;clip-path:inset(50%)}}
 .work{height:100vh;height:100svh;scroll-snap-align:start;scroll-snap-stop:always}
@@ -74,12 +74,13 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 .flow{padding:var(--top) var(--pad) 90px var(--side);min-height:100vh;min-height:100svh}
 .flow p{max-width:33em}.flow p+p,.flow h1+p{margin-top:.85em}
 .flow p a{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
-.albums{display:grid;gap:14px;width:min(400px,100%);margin-bottom:1.5rem}.albums iframe{width:100%;height:352px;border-radius:12px}
+/* the players share the height of one screen with the buttons below them (fitPlayers in site.js finds --z). spotify draws its player 152px high, so it is enlarged as a whole */
+.shop{padding-bottom:24px}.albums,.doors{width:min(var(--wide,400px),100%)}.albums{--z:1;display:grid;gap:12px;margin-bottom:12px}.album{height:calc(152px*var(--z));overflow:hidden;border-radius:calc(12px*var(--z))}.album iframe{width:calc(100%/var(--z));max-width:none;height:152px;transform:scale(var(--z));transform-origin:0 0;border-radius:12px}
 /* buttons: the dots of the print gather at one end and grow until they fill the whole button */
-@property --r{syntax:'<length>';inherits:false;initial-value:1.5px}@property --m{syntax:'<percentage>';inherits:false;initial-value:66%}
-.doors{display:grid;gap:10px;width:min(400px,100%);margin-bottom:14px}.doors br{display:none}
-.flow .doors a{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:54px;padding:8px 20px;border:1px solid;border-radius:12px;font-size:1.1rem;line-height:1.2;text-decoration:none;transition:color .22s .06s}
-.doors a::before{content:"";position:absolute;inset:-1px;z-index:-1;background:radial-gradient(circle,var(--ink) var(--r),transparent calc(var(--r) + .7px)) 100% 50%/7px 7px;-webkit-mask:linear-gradient(90deg,transparent var(--m),#000 calc(var(--m) + 34%));mask:linear-gradient(90deg,transparent var(--m),#000 calc(var(--m) + 34%));transition:--r .38s cubic-bezier(.2,.7,.2,1),--m .38s cubic-bezier(.2,.7,.2,1)}
+@property --r{syntax:'<length>';inherits:false;initial-value:1.5px}@property --m{syntax:'<percentage>';inherits:false;initial-value:80%}
+.doors{display:flex;flex-wrap:wrap;gap:12px}.flow p.doors{max-width:none;margin:0}.doors br{display:none}
+.flow .doors a{position:relative;isolation:isolate;overflow:hidden;display:flex;flex:1 1 auto;align-items:center;min-height:50px;padding:6px 32px 6px 16px;border:1px solid;border-radius:12px;font-size:1rem;line-height:1.2;text-decoration:none;transition:color .22s .06s}
+.doors a::before{content:"";position:absolute;inset:-1px;z-index:-1;background:radial-gradient(circle,var(--ink) var(--r),transparent calc(var(--r) + .7px)) 100% 50%/7px 7px;-webkit-mask:linear-gradient(90deg,transparent var(--m),#000 calc(var(--m) + 22%));mask:linear-gradient(90deg,transparent var(--m),#000 calc(var(--m) + 22%));transition:--r .38s cubic-bezier(.2,.7,.2,1),--m .38s cubic-bezier(.2,.7,.2,1)}
 @media(hover:hover){.doors a:hover{color:var(--paper)}.doors a:hover::before{--r:5.4px;--m:-60%}}.doors a:focus-visible,.doors a:active{color:var(--paper)}.doors a:focus-visible::before,.doors a:active::before{--r:5.4px;--m:-60%}
 .film{position:relative;width:min(100%,calc((100svh - 190px)*16/9));aspect-ratio:16/9;margin-bottom:1.2rem}
 .film button,.film img,.film video,.film iframe{width:100%;height:100%}.film img{object-fit:contain;object-position:left center}
@@ -109,7 +110,7 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 .slit video,.slit iframe{width:100%;height:100%;background:#000}
 .cap{line-height:1.32}.more-on{margin-left:.9em;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 @media(min-width:821px){
- .slits{--e:.32s cubic-bezier(.2,.75,.2,1);position:relative;margin:96px var(--pad) 26px var(--side)}   /* starts level with the first word of the menu */
+ .slits{--e:.32s cubic-bezier(.2,.75,.2,1);position:relative;min-height:1px;margin:96px var(--pad) 26px var(--side)}   /* starts level with the first word of the menu */
  .slits.high{margin-top:var(--top)}   /* a long row starts at the top of the page, and every line gets more room */
  .slit{height:0;scroll-margin-top:96px}.high .slit{scroll-margin-top:var(--top)}
  .hole,.slit .screen{position:absolute;left:0;top:var(--y);width:var(--w);height:var(--h);transition:top var(--e),height var(--e),width var(--e)}

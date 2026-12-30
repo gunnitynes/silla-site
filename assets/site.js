@@ -45,12 +45,18 @@ function texture(src) {
   return x;
 }
 /** a picture for the ground: small and soft, so that the water and the dots can carry it */
-function pane(img, near = [0, 0, 1, 1], soft = 1) {
+function pane(img, near = [0, 0, 1, 1], soft = 1, hue = false) {
   const [sx, sy, sw, sh] = near.map((x, i) => x * (i % 2 ? img.naturalHeight : img.naturalWidth)), c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   // every picture gets the same middle tone and the same soft range: dark ones come up, light ones go down
   const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Float32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
   let sum = 0; const below = Array.from(bins, x => (sum += x) / n - x / n / 2), level = f => below.findIndex(x => x >= f), lo = Math.max(0, level(.02)), hi = Math.max(lo + 30, level(.98) < 0 ? 255 : level(.98)), raw = below.map((x, i) => .5 * x + .5 * Math.min(1, Math.max(0, (i - lo) / (hi - lo)))), mean = raw.reduce((p, x, i) => p + x * bins[i], 0) / n;
-  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78 * soft))); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
+  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78 * soft))); if (!hue) for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0];
+  else { // in its own colours; a picture in very loud ones is calmed until it is no louder than the others
+    for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = curve[l | 0], k = Math.min(1.7, t / Math.max(1, l)), add = t - l * k; for (let j = i; j < i + 3; j++) b[j] = b[j] * k + add; }
+    let loud = 0, mid = 0; for (let i = 0; i < b.length; i += 16) { loud += Math.max(b[i], b[i + 1], b[i + 2]) - Math.min(b[i], b[i + 1], b[i + 2]); mid += lum(i); }
+    const cut = Math.min(1, 50 * n / Math.max(1, loud)), less = cut < .9 ? cut : 1, flat = Math.sqrt(less); mid /= n; if (less < 1) for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = mid + (l - mid) * flat; for (let j = i; j < i + 3; j++) b[j] = t + (b[j] - l) * less; }
+  }
+  q.putImageData(m, 0, 0);
   const x = texture(c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return x;
 }
 if (gl) try {
@@ -124,7 +130,7 @@ function draw(t) {
   let fresh = false;
   works.forEach((w, i) => { if (!w.tex) { if (!fresh && w.goal > 0 && w.img.complete && w.img.naturalWidth) { w.tex = texture(w.img); fresh = true; } } else if (w.up < .004 && !w.goal && works.length > 3 && Math.abs(i - Math.max(shown, 0)) > 2) { gl.deleteTexture(w.tex); w.tex = null; } });
 
-  for (const [k, w] of peeks) { if (w.goal && !w.tex && w.img.complete && w.img.naturalWidth) { w.tex = pane(w.img, w.near, w.soft); break; } if (peeks.size > 24 && !w.goal && !w.up) { if (w.tex) gl.deleteTexture(w.tex); peeks.delete(k); break; } }
+  for (const [k, w] of peeks) { if (w.goal && !w.tex && w.img.complete && w.img.naturalWidth) { w.tex = pane(w.img, w.near, w.soft, w.hue); break; } if (peeks.size > 24 && !w.goal && !w.up) { if (w.tex) gl.deleteTexture(w.tex); peeks.delete(k); break; } }
   const two = [...peeks.values()].filter(w => w.tex && w.up).sort((p, q) => q.up - p.up);
 
   // the ground
@@ -135,7 +141,7 @@ function draw(t) {
   gl.uniform1i(G.u('v'), 0); gl.uniform1i(G.u('t'), 1); gl.uniform2f(G.u('R'), innerWidth, H / d); gl.uniform2f(G.u('M'), ...soft); gl.uniform2f(G.u('vs'), vid.videoWidth, vid.videoHeight); gl.uniform1f(G.u('T'), T); gl.uniform1f(G.u('S'), /(menu|works|films)-/.test(body.className) ? .55 : $('.slits') ? .72 : 1);
   gl.uniform2f(G.u('lv'), ...(vid.dataset.levels || '.27,.52').split(',').map(Number)); if (own.paper) { gl.uniform3f(G.u('PAPER'), ...(look.paper ? rgb(look.paper) : own.paper)); gl.uniform3f(G.u('INK'), ...(look.ink ? rgb(look.ink) : own.ink)); }
   for (const n of [0, 1]) { gl.activeTexture(gl.TEXTURE3 + n); gl.bindTexture(gl.TEXTURE_2D, two[n]?.tex || blank); gl.uniform1i(G.u(n ? 'pB' : 'pA'), 3 + n); }
-  gl.uniform4f(G.u('pk'), two[0]?.up || 0, two[1]?.up || 0, two[0]?.a || 1, two[1]?.a || 1); gl.uniform1f(G.u('lx'), listEnd);
+  gl.uniform4f(G.u('pk'), two[0]?.up || 0, two[1]?.up || 0, two[0]?.a || 1, two[1]?.a || 1); gl.uniform2f(G.u('hu'), +!!two[0]?.hue, +!!two[1]?.hue); gl.uniform1f(G.u('lx'), listEnd);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blank);
   calm += ((away() ? 1 : 0) - calm) * (1 - Math.exp(-dt * 5));
   if (tone) { const w = works[shown], to = w?.face && w.img.dataset.tone ? rgb(w.img.dataset.tone) : rgb(body.dataset.tone); tone = tone.map((x, i) => x + (to[i] - x) * (1 - Math.exp(-dt * 4))); gl.uniform3f(G.u('tone'), ...tone); }
@@ -184,8 +190,8 @@ function unfold(li) {
 }
 /* the picture: the ground itself takes on the page under the hand (assets/grounds.js) */
 const peeks = new Map(); let listEnd = 400;
-// data-peek: small | large | thumbnail | the part of it that is shown (x,y,w,h) | how much contrast it keeps
-const fetchPeek = a => { const [small, large, , near, soft] = a.dataset.peek.split('|'), u = new URL(near ? large : small, location.href).href, id = u + near + soft; let p = peeks.get(id); if (!p) { const n = near ? near.split(',').map(Number) : [0, 0, 1, 1]; p = { img: new Image(), up: 0, goal: 0, tex: null, a: 1, near: n, soft: +soft || 1 }; p.img.onload = () => { p.a = p.img.naturalWidth * n[2] / (p.img.naturalHeight * n[3]); }; p.img.src = u; peeks.set(id, p); } return p; };
+// data-peek: small | large | thumbnail | the part of it that is shown (x,y,w,h) | how much contrast it keeps | 1: in its own colours
+const fetchPeek = a => { const [small, large, , near, soft, hue] = a.dataset.peek.split('|'), u = new URL(near ? large : small, location.href).href, id = u + near + soft + hue; let p = peeks.get(id); if (!p) { const n = near ? near.split(',').map(Number) : [0, 0, 1, 1]; p = { img: new Image(), up: 0, goal: 0, tex: null, a: 1, near: n, soft: +soft || 1, hue: !!hue }; p.img.onload = () => { p.a = p.img.naturalWidth * n[2] / (p.img.naturalHeight * n[3]); }; p.img.src = u; peeks.set(id, p); } return p; };
 function rise(a) { spot(a); for (const p of peeks.values()) p.goal = 0; if (a?.dataset.peek && ready) fetchPeek(a).goal = 1; }
 /** one dot of the print lies beside the name under the hand, and rolls along with it */
 function spot(a) {
@@ -223,7 +229,7 @@ addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); 
 function panes(row, k = -1, plays = false) {
   if (!opens()) { row.style.height = ''; return; }
   const all = $$('.slit', row), n = all.length, W = row.clientWidth, gap = 3; if (!n || !W) return;
-  const room = Math.max(420, innerHeight - (row.getBoundingClientRect().top + scrollY) - 26), wide = Math.min(W * .68, Math.min(Math.max(300, room * .56), room - (n - 1) * 26) * 16 / 9), tall = wide * 9 / 16, line = Math.max(23, Math.min(92, (room - tall) / Math.max(1, n - 1) - gap)), sum = tall + (n - 1) * (line + gap), shut = (sum - (n - 1) * gap) / n;
+  const room = Math.max(420, innerHeight - (row.getBoundingClientRect().top + scrollY) - 26), wide = Math.min(W * .68, Math.min(Math.max(300, room * .56), room - (n - 1) * 26) * 16 / 9), tall = wide * 9 / 16, line = Math.max(23, Math.min(row.matches('.high') ? 400 : 92, (room - tall) / Math.max(1, n - 1) - gap)), sum = tall + (n - 1) * (line + gap), shut = (sum - (n - 1) * gap) / n;
   const pw = plays ? Math.max(wide, Math.min(W - 230, (room - (n - 1) * (Math.min(line, 26) + gap)) * 16 / 9, W * .84)) : wide, thin = plays ? Math.min(line, 26) : line; let y = 0;
   all.forEach((x, i) => {
     let w = pw, h = k < 0 ? shut : thin; if (i === k) { const a = parseFloat(x.style.getPropertyValue('--a')) || 16 / 9; h = pw * 9 / 16; w = Math.min(pw, h * a); h = w / a; }
@@ -231,8 +237,16 @@ function panes(row, k = -1, plays = false) {
   });
   row.style.setProperty('--pw', pw.toFixed(1) + 'px'); row.style.height = Math.max(sum, y - gap).toFixed(1) + 'px';
 }
-const hang = () => { $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, !!$('.screen', row)); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); f.on = null; stroll(f, true); void f.offsetWidth; f.classList.remove('set'); }); };
+/** listen: all players and the buttons below them fit in one screen */
+let fitted = '';
+function fitPlayers() {
+  const a = $('.albums'), n = a?.children.length; if (!n) { fitted = ''; return; } if (!wide() && fitted === innerWidth + ' ' + n && a.style.getPropertyValue('--z')) return; fitted = innerWidth + ' ' + n; // a phone's address bar comes and goes
+  const col = a.parentElement, s = getComputedStyle(col), W = col.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), top = a.getBoundingClientRect().top + scrollY, doors = $('.doors', col); let z = 1;
+  for (let i = 0; i < 3; i++) { const room = innerHeight - top - 24 - (doors?.offsetHeight ? doors.offsetHeight + 12 : 0) - (n - 1) * 12; z = Math.max(.8, Math.min(1.75, W / 285, room / n / 152)); a.style.setProperty('--z', z.toFixed(4)); col.style.setProperty('--wide', Math.max(400, 315 * z).toFixed(0) + 'px'); }
+}
+const hang = () => { fitPlayers(); $$('.slits').forEach(row => { row.classList.add('set'); const k = $$('.slit', row).findIndex(y => y.matches('.open')); panes(row, k, !!$('.screen', row)); void row.offsetWidth; row.classList.remove('set'); }); $$('.walk').forEach(f => { f.classList.add('set'); f.on = null; stroll(f, true); void f.offsetWidth; f.classList.remove('set'); }); };
 addEventListener('resize', () => hang());
+document.fonts?.ready.then(() => { fitted = ''; fitPlayers(); }); // the buttons are measured again in their own letters
 let wait;
 function widen(x) {
   if (!x || x.matches('.open')) return; const row = x.parentElement, all = $$('.slit', row);
