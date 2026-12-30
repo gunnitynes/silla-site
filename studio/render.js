@@ -41,8 +41,8 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const head = (title, sub = '') => `<div class="head${NAV.some(n => n[1] === title) ? ' same' : ''}"><h1>${h(title)}</h1>${sub ? `<p>${h(sub)}</p>` : ''}</div>`;
   const img = (r, i, alt = '') => `<img class="w" data-src="${big(r, i)}" alt="${h(alt)}">`;
   /* films as lines, one under the other: one can open while the others stay in sight */
-  const slits = (r, works, title, { sub = '', under = '', high = false } = {}) => {
-    let o = head(title, sub) + `<section class="slits closed ${high ? 'high' : 'low'}">`;
+  const slits = (r, works, title, { sub = '', under = '' } = {}) => {
+    let o = head(title, sub) + `<section class="slits closed">`;
     works.forEach((w, n) => {
       const [x, y] = size[w.pic] || [1280, 720];
       o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap"><div class="say">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `<span class="long">${T(w.k + '.d', w.d)}<br></span>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div></div>';
@@ -65,9 +65,10 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   };
   // what the menu shows of each page while the hand is on its name: small picture | large picture | thumbnail
   const FP = k => C.faces[k]?.id, first = l => l[0]?.id;
-  const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': SO[0]?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
+  const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': (SO.find(v => /^underneath/i.test(v.t)) || SO[0])?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
   EX.forEach(e => { PEEK[`art/${e.slug}/`] = e.cover || e.works[0].id; }); VI.forEach(v => { PEEK[`music-video-work/${v.slug}/`] = v.pic; }); CO.forEach((c, n) => { PEEK[`commercial-music/#w${n + 1}`] = c.pic; });
-  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${/^(art|commercial-music)\b/.test(k) ? .45 : ''}|${/^(art|music-video-work|design)\b/.test(k) ? 1 : ''}"` : '';
+  const UNDER = k => k === 'mr-silla/videos/' && /underneath/.test(PEEK[k] || ''); // both eyes in view, and a little deeper: a pale picture
+  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${UNDER(k) ? '.25,0,.75,1' : Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${UNDER(k) ? 1.4 : /^(art|commercial-music)\b/.test(k) ? .45 : ''}|${/^(art|music-video-work|design)\b/.test(k) ? 1 : ''}"` : '';
   const menu = (r, path) => {
     const cur = path.split('/')[0]; let o = '';
     for (const [s, n] of NAV) {
@@ -139,13 +140,13 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   for (const e of EX) page('art/' + e.slug, e.title, r => stage(r, e.works, e.title, e.place, e.k + '.place'), { cls: sheet ? 'mixed' : '', desc: e.place, image: og(e.cover || e.works[0].id), ground: e.ground || 'art' });
   if (VW.length) page('art/video-works', 'Video works', r => slits(r, VW, 'Video works'), { cls: 'mixed', desc: 'Video works by Sigurlaug Gísladóttir.', image: VW.at(-1).pic });
 
-  page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work', { high: true }), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'give-in') || VI[0])?.pic });
+  page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work'), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'give-in') || VI[0])?.pic });
   VI.forEach((v, n) => {
     const x = VI[(n + 1) % VI.length], cr = v.cr.filter(Boolean);
     page('music-video-work/' + v.slug, `${v.t}, ${v.by}`, r => `<section class="flow"${at(v.k)}><div class="film"><button ${src(r, v)} aria-label="Play ${h(v.t)}">${img(r, v.pic, v.t)}</button></div><h1>${T(v.k + '.t', v.t)}. ${T(v.k + '.by', v.by)}${v.year ? `, ${T(v.k + '.year', v.year)}` : ''}</h1><p><button class="play">Play</button></p>${v.note ? `<p>${T(v.k + '.note', v.note)}</p>` : ''}<p>${v.cr.map((c, i) => c ? T(`${v.k}.cr.${i}`, c) : '').filter(Boolean).join('<br>')}</p>${v.quote ? `<p>“${T(v.k + '.quote', v.quote)}”<br>${T(v.k + '.quoteBy', v.quoteBy)}</p>` : ''}<p>Next: <a href="../${x.slug}/">${h(x.t)}, ${h(x.by)}</a></p></section>`, { cls: 'mixed', desc: `${v.t} by ${v.by}.${cr[0] ? ` ${cr[0]}.` : ''}`, image: v.pic });
   });
 
   for (const [u, t, ws] of [['design', 'Design', DE], ['design/artwork', PLACE.sleeve, DE.filter(d => d.kind !== 'poster')], ['design/posters', PLACE.poster, DE.filter(d => d.kind === 'poster')]]) page(u, t, r => stage(r, ws, t), { cls: sheet ? 'mixed' : '', desc: t + ' by Sigurlaug Gísladóttir.', image: og((ws[1] || ws[0])?.id) });
-  page('commercial-music', 'Commercial music', r => slits(r, CO, 'Commercial music', { high: true, under: C.commercial.intro.map((p, i) => `<p>${T('commercial.intro.' + i, p)}</p>`).join('') }), { cls: 'mixed', desc: C.commercial.intro[0], image: CO[0]?.pic });
+  page('commercial-music', 'Commercial music', r => slits(r, CO, 'Commercial music', { under: C.commercial.intro.map((p, i) => `<p>${T('commercial.intro.' + i, p)}</p>`).join('') }), { cls: 'mixed', desc: C.commercial.intro[0], image: CO[0]?.pic });
   return pages;
 }

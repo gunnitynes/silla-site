@@ -110,9 +110,8 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 .slit video,.slit iframe{width:100%;height:100%;background:#000}
 .cap{line-height:1.32}.more-on{margin-left:.9em;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 @media(min-width:821px){
- .slits{--e:.32s cubic-bezier(.2,.75,.2,1);position:relative;min-height:1px;margin:96px var(--pad) 26px var(--side)}   /* starts level with the first word of the menu */
- .slits.high{margin-top:var(--top)}   /* a long row starts at the top of the page, and every line gets more room */
- .slit{height:0;scroll-margin-top:96px}.high .slit{scroll-margin-top:var(--top)}
+ .slits{--e:.32s cubic-bezier(.2,.75,.2,1);position:relative;min-height:1px;margin:var(--top) var(--pad) 26px var(--side)}   /* starts at the top of the page and fills one screen */
+ .slit{height:0;scroll-margin-top:var(--top)}
  .hole,.slit .screen{position:absolute;left:0;top:var(--y);width:var(--w);height:var(--h);transition:top var(--e),height var(--e),width var(--e)}
  .cap{position:absolute;left:0;right:0;top:var(--y);height:var(--h);padding-left:calc(var(--pw) + 20px);display:flex;flex-direction:column;justify-content:center;overflow:hidden;cursor:pointer;transition:top var(--e),height var(--e),padding var(--e),opacity .15s}
  .slits .hole{z-index:1}.slit .screen{z-index:2}.slits.set :is(.hole,.cap){transition:none}
