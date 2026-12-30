@@ -51,8 +51,10 @@ function pane(img, near = [0, 0, 1, 1], soft = 1, hue = false) {
   const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Float32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
   let sum = 0; const below = Array.from(bins, x => (sum += x) / n - x / n / 2), level = f => below.findIndex(x => x >= f), lo = Math.max(0, level(.02)), hi = Math.max(lo + 30, level(.98) < 0 ? 255 : level(.98)), raw = below.map((x, i) => .5 * x + .5 * Math.min(1, Math.max(0, (i - lo) / (hi - lo)))), mean = raw.reduce((p, x, i) => p + x * bins[i], 0) / n;
   const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78 * soft))); if (!hue) for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0];
-  else { // in its own colours; a picture in very loud ones is calmed until it is no louder than the others
-    for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = curve[l | 0], k = Math.min(1.7, t / Math.max(1, l)), add = t - l * k; for (let j = i; j < i + 3; j++) b[j] = b[j] * k + add; }
+  else { // in its own colours. the tones are only moved, never pulled apart: stretching a dark or flat film brings out its grain and its blocks.
+    // a picture in very loud colours is calmed until it is no louder than the others
+    const range = Math.max(30, hi - lo), mid0 = bins.reduce((p, x, i) => p + x * i, 0) / n, gain = Math.min(1.12, 175 / range) * (soft < 1 ? .85 : 1), to = mid0 + (122 - mid0) * .55;
+    for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = to + (l - mid0) * gain, soften = t < 40 ? 40 - (40 - t) * .45 : t > 215 ? 215 + (t - 215) * .45 : t; for (let j = i; j < i + 3; j++) b[j] = soften + (b[j] - l) * Math.min(1.15, gain * 1.1); }
     let loud = 0, mid = 0; for (let i = 0; i < b.length; i += 16) { loud += Math.max(b[i], b[i + 1], b[i + 2]) - Math.min(b[i], b[i + 1], b[i + 2]); mid += lum(i); }
     const cut = Math.min(1, 50 * n / Math.max(1, loud)), less = cut < .9 ? cut : 1, flat = Math.sqrt(less); mid /= n; if (less < 1) for (let i = 0; i < b.length; i += 4) { const l = lum(i), t = mid + (l - mid) * flat; for (let j = i; j < i + 3; j++) b[j] = t + (b[j] - l) * less; }
   }
