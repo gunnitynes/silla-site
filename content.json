@@ -1,7 +1,8 @@
 {
  "about": {
   "text": [
-   "Sigurlaug Gísladóttir is an Icelandic artist, musician, and video director. They attended the Fine Arts Department of Listaháskóla Íslands from 2005-2009.",
+   "Sigurlaug Gísladóttir is an Icelandic artist, musician, and video director.",
+   "They attended the Fine Arts Department of Listaháskóla Íslands from 2005-2009.",
    "Sigurlaug has been a member of various musical projects since 2005, including Mr. Silla, múm, Snorri Helgason, Mice Parade, Jae Tyler, and SANDS. They have toured extensively worldwide with these bands/projects since 2007.",
    "Sigurlaug has been nominated for multiple Icelandic Music Awards and has directed and produced numerous music videos, including “Rome” by Jelena Ciric, which was nominated for music video of the year at the 2023 Icelandic Music Awards.",
    "They have also composed music for various ad campaigns and have exhibited their visual art in solo and joint exhibitions."
@@ -351,8 +352,7 @@
   "silla",
   "listen",
   "videos",
-  "shows",
-  "about"
+  "shows"
  ],
  "exhibitions": [
   {

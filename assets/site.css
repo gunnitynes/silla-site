@@ -92,6 +92,13 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 .flow:has(+.face){position:relative;z-index:1;max-width:calc(100vw - min(74vh,(100vw - var(--side) - 330px)) + 40px);padding-right:0}
 @media(min-width:821px){.flow:has(+.room){max-width:calc(100vw - min(74vh,(100vw - var(--side) - 330px)) - 20px)}}
 
+/* about: words on the wall beside the painting */
+.flow.bio{display:flex;flex-direction:column;max-width:none;padding-bottom:26px;--col:calc(100vw - var(--side) - min(74vh,100vw - var(--side) - 330px) - 30px)}
+.flow .who{max-width:min(var(--col),13.5em);font-size:clamp(1.75rem,2.75vw,3rem);line-height:1.1;letter-spacing:-.012em;text-wrap:balance;margin-top:-.2em}
+.story{max-width:min(var(--col),35em);margin:30px 0 30px;columns:13em 2;column-gap:28px;font-size:.98rem;line-height:1.42}.story p{text-wrap:pretty;break-inside:avoid}.flow .story p+p{margin-top:0}.story a{white-space:nowrap}.story p{margin-bottom:.85em}
+.write{margin-top:auto;display:flex;flex-wrap:wrap;gap:18px clamp(28px,3.6vw,52px);font-size:max(1rem,min(1.35vw,1.2rem));line-height:1.36}.write h2{font-size:.95rem;margin-bottom:.15em;opacity:.72}
+.flow .write a{text-decoration-color:transparent;transition:text-decoration-color .25s}.flow .write a:hover{text-decoration-color:currentColor}
+
 /* Mr. Silla: the photograph fills the window, seen from the top */
 .face.whole{left:50%;right:auto;top:0;bottom:auto;width:max(100vw,66.67vh);height:auto;transform:translateX(-50%);-webkit-mask:none;mask:none}
 .come main{animation:come 1.3s ease-in-out}@keyframes come{from{opacity:0}30%{opacity:0}}
@@ -168,6 +175,7 @@ figcaption .take{text-decoration:underline;text-underline-offset:.22em;text-deco
  .work .take+figcaption{bottom:auto;top:118px;height:auto}
  .strip{left:var(--pad);right:0;bottom:16px}.strip img{height:36px}
  .mixed .head{position:absolute}.face:not(.whole){right:0;height:auto;width:100%;-webkit-mask:linear-gradient(transparent,#000 20%);mask:linear-gradient(transparent,#000 20%)}
+ .flow.bio{--col:100%}.write{font-size:1.2rem}.story{columns:auto;margin:24px 0 34px}.write{display:grid}.flow .write a{text-decoration-color:currentColor}
  .flow:has(+.face){max-width:none;min-height:0;padding-right:var(--pad);padding-bottom:0}.flow+.face{position:static;margin-top:-30px}
  .onward{position:absolute;bottom:auto;top:calc(100svh - 176px);font-size:1.15rem}.gone{padding:44px var(--pad) 60px;max-width:none}.dates li{grid-template-columns:46px 62px minmax(0,1fr)!important;padding:5px 0}.dates li span+span{grid-column:3;opacity:.72}.dates i{opacity:1;display:inline}.dates i::before{content:", "}.dates a{display:block}.next li span+span{opacity:1}
  .slits{margin:var(--top) var(--pad) 0}.slits .slit{margin-bottom:26px}.slit video,.slit iframe{height:auto;aspect-ratio:var(--a)}.hole{aspect-ratio:var(--a);width:100%}.hole:has(~*){max-height:78svh}

@@ -65,10 +65,10 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   };
   // what the menu shows of each page while the hand is on its name: small picture | large picture | thumbnail
   const FP = k => C.faces[k]?.id, first = l => l[0]?.id;
-  const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': (SO.find(v => /^underneath/i.test(v.t)) || SO[0])?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': (DE.find(d => /^hands on hands/i.test(d.t || '')) || DE.find(d => d.kind !== 'poster'))?.id, 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
+  const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': (SO.find(v => /^underneath/i.test(v.t)) || SO[0])?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': (DE.find(d => /^hands on hands/i.test(d.t || '')) || DE.find(d => d.kind !== 'poster'))?.id, 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: (SO.find(v => /^underneath/i.test(v.t)) || SO[0])?.pic };
   EX.forEach(e => { PEEK[`art/${e.slug}/`] = e.cover || e.works[0].id; }); VI.forEach(v => { PEEK[`music-video-work/${v.slug}/`] = v.pic; }); CO.forEach((c, n) => { PEEK[`commercial-music/#w${n + 1}`] = c.pic; });
-  const UNDER = k => k === 'mr-silla/videos/' && /underneath/.test(PEEK[k] || ''); // both eyes in view, and a little deeper: a pale picture
-  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${UNDER(k) ? '.25,0,.75,1' : Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${UNDER(k) ? 1.4 : /^(art|commercial-music)\b/.test(k) ? .45 : ''}|${/^about\b/.test(k) ? '' : 1}"` : '';
+  const UNDER = k => (k === 'mr-silla/videos/' || k === 'about') && /underneath/.test(PEEK[k] || ''); // both eyes in view, and a little deeper: a pale picture
+  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${UNDER(k) ? '.25,0,.75,1' : Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${UNDER(k) ? 1.4 : /^(art|commercial-music)\b/.test(k) ? .45 : ''}|1"` : '';
   const menu = (r, path) => {
     const cur = path.split('/')[0]; let o = '';
     for (const [s, n] of NAV) {
@@ -102,7 +102,13 @@ export function render(C, { edit = false, address = 'https://www.making-records.
 
   page('', '', () => '', { cls: 'home' });
   const A = C.about;
-  page('about', 'About / Contact', r => `<section class="flow pair"><div><h1 hidden>About / Contact</h1>${A.text.map((p, i) => p || edit ? `<p>${T('about.text.' + i, p)}</p>` : '').join('')}<p>${A.mails.map(mail).join('<br>')}</p>${A.booking ? `<p>Booking: ${mail(A.booking)}</p>` : ''}<p>${links(A.links, 'about.links')}</p></div></section>${face(r, A.face)}`, { cls: 'mixed', desc: A.text[0], image: og2(A.face), portrait: A.face });
+/* like the words on the wall beside a painting: who it is, large; then the story, small; and how to write, along the floor */
+  page('about', 'About / Contact', r => {
+    // a film named “in quotes” leads to its page, and so does the first Mr. Silla
+    let silla = 0; const told = (i, p) => edit ? T('about.text.' + i, p) : h(p).replace(/“([^”]+)”/g, (q, t) => { const v = VI.find(v => h(v.t).toLowerCase() === t.toLowerCase()); return v ? `“<a href="${r}music-video-work/${v.slug}/">${t}</a>”` : q; }).replace(/Mr\. Silla/, m => silla++ ? m : `<a href="${r}mr-silla/">${m}</a>`);
+    const [who = '', ...rest] = A.text, story = rest.map((p, i) => [i + 1, p]).filter(([, p]) => p || edit), way = (t, x) => x ? `<div><h2>${t}</h2><p>${x}</p></div>` : '';
+    return `<section class="flow bio"><h1 hidden>About / Contact</h1><p class="who">${T('about.text.0', who)}</p><div class="story">${story.map(([i, p]) => `<p>${told(i, p)}</p>`).join('')}</div><div class="write">${way('Contact', A.mails.map(mail).join('<br>'))}${way('Booking', A.booking && mail(A.booking))}${way('Elsewhere', links(A.links, 'about.links'))}</div></section>${face(r, A.face)}`;
+  }, { cls: 'mixed', desc: A.text.slice(0, 2).join(' '), image: og2(A.face), portrait: A.face });
 
   page('mr-silla', 'Mr. Silla', r => head('Mr. Silla') + face(r, C.silla.face, 'Mr. Silla') + '<nav class="onward" aria-label="Mr. Silla">' + SUBS['mr-silla'].map(([u, t]) => `<a href="${u}">${h(t)}</a>`).join('') + '</nav>', { cls: 'mixed', desc: 'Mr. Silla: listen, watch and shop.', image: og2(C.silla.face), portrait: C.silla.face });
   const spotify = u => (/open\.spotify\.com\/(?:intl-\w+\/)?(?:embed\/)?((?:album|playlist|track|artist)\/\w+)/.exec(u) || [])[1];

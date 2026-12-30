@@ -40,7 +40,7 @@ function blocks(p) {
   const list = (k, title, o) => listBlock(k, title, o), photo = (k, whole) => faceBlock(k, whole);
   switch (p) {
     case '': return [el('p', { className: 'hint' }, 'The front page is only the sea and your name. It moves by itself, so there is nothing to look after here. To make it look different, or to use another film, open the design.'), el('button', { className: 'plain', onclick: () => openView('design') }, 'Design')];
-    case 'about': return [fields('about', [['text', 'About you', 'paras', 'An empty line starts a new paragraph'], ['mails', 'Email addresses', 'lines', 'One on each line'], ['booking', 'Booking', 'text', 'Also shown on the Tour page']]), list('about.links', 'Links'), photo('about.face')];
+    case 'about': return [fields('about', [['text', 'About you', 'paras', 'The first paragraph is shown large. An empty line starts a new one'], ['mails', 'Email addresses', 'lines', 'One on each line'], ['booking', 'Booking', 'text', 'Also shown on the Tour page']]), list('about.links', 'Links'), photo('about.face')];
     case 'mr-silla': return [photo('silla.face', true), menuBlock(), el('p', { className: 'hint' }, 'The words on this page lead to the four pages below.'), pageRows(['mr-silla/listen', 'mr-silla/videos', 'mr-silla/shows', 'mr-silla/photos'])];
     case 'mr-silla/listen': return [list('listen.players', 'Music'), list('listen.links', 'Links'), photo('listen.face')];
     case 'mr-silla/videos': return [list('songs')];
