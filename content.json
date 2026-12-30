@@ -21,7 +21,7 @@
     "u": "https://www.facebook.com/sillasilla"
    }
   ],
-  "face": "about"
+  "face": "room"
  },
  "silla": {
   "face": "whole",
@@ -1135,7 +1135,13 @@
      8510
     ],
     "bytes": 19415114
-   }
+   },
+   "near": [
+    0.14,
+    0.16,
+    0.56,
+    0.28
+   ]
   },
   "listen": {
    "src": "img/face/listen.webp",
@@ -1186,7 +1192,13 @@
      6698
     ],
     "bytes": 15473890
-   }
+   },
+   "near": [
+    0.11,
+    0.16,
+    0.66,
+    0.37
+   ]
   },
   "about": {
    "src": "img/face/about.webp",
@@ -1213,6 +1225,21 @@
     3600
    ],
    "id": "46d27c24c3f04b119eb3a31f91b29c60"
+  },
+  "room": {
+   "src": "img/face/room.webp",
+   "tone": "#e5e1dc",
+   "size": [
+    1620,
+    1800
+   ],
+   "id": "9decba08f2ae4a8f894462155f72323a",
+   "near": [
+    0.285,
+    0.13,
+    0.5,
+    0.558
+   ]
   }
  },
  "size": {

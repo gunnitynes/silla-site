@@ -45,12 +45,12 @@ function texture(src) {
   return x;
 }
 /** a picture for the ground: small and soft, so that the water and the dots can carry it */
-function pane(img) {
-  const c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(img.naturalWidth, img.naturalHeight)); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(img, 0, 0, c.width, c.height);
+function pane(img, near = [0, 0, 1, 1], soft = 1) {
+  const [sx, sy, sw, sh] = near.map((x, i) => x * (i % 2 ? img.naturalHeight : img.naturalWidth)), c = document.createElement('canvas'), k = Math.min(1, 760 / Math.max(sw, sh)); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   // every picture gets the same middle tone and the same soft range: dark ones come up, light ones go down
   const m = q.getImageData(0, 0, c.width, c.height), b = m.data, lum = i => .3 * b[i] + .6 * b[i + 1] + .1 * b[i + 2], bins = new Float32Array(256); let n = 0; for (let i = 0; i < b.length; i += 16) { bins[lum(i) | 0]++; n++; }
   let sum = 0; const below = Array.from(bins, x => (sum += x) / n - x / n / 2), level = f => below.findIndex(x => x >= f), lo = Math.max(0, level(.02)), hi = Math.max(lo + 30, level(.98) < 0 ? 255 : level(.98)), raw = below.map((x, i) => .5 * x + .5 * Math.min(1, Math.max(0, (i - lo) / (hi - lo)))), mean = raw.reduce((p, x, i) => p + x * bins[i], 0) / n;
-  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78))); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
+  const curve = raw.map(x => 255 * Math.min(.86, Math.max(.12, .5 + (x - mean) * .78 * soft))); for (let i = 0; i < b.length; i += 4) b[i] = b[i + 1] = b[i + 2] = curve[lum(i) | 0]; q.putImageData(m, 0, 0);
   const x = texture(c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return x;
 }
 if (gl) try {
@@ -124,7 +124,7 @@ function draw(t) {
   let fresh = false;
   works.forEach((w, i) => { if (!w.tex) { if (!fresh && w.goal > 0 && w.img.complete && w.img.naturalWidth) { w.tex = texture(w.img); fresh = true; } } else if (w.up < .004 && !w.goal && works.length > 3 && Math.abs(i - Math.max(shown, 0)) > 2) { gl.deleteTexture(w.tex); w.tex = null; } });
 
-  for (const [k, w] of peeks) { if (w.goal && !w.tex && w.img.complete && w.img.naturalWidth) { w.tex = pane(w.img); break; } if (peeks.size > 24 && !w.goal && !w.up) { if (w.tex) gl.deleteTexture(w.tex); peeks.delete(k); break; } }
+  for (const [k, w] of peeks) { if (w.goal && !w.tex && w.img.complete && w.img.naturalWidth) { w.tex = pane(w.img, w.near, w.soft); break; } if (peeks.size > 24 && !w.goal && !w.up) { if (w.tex) gl.deleteTexture(w.tex); peeks.delete(k); break; } }
   const two = [...peeks.values()].filter(w => w.tex && w.up).sort((p, q) => q.up - p.up);
 
   // the ground
@@ -184,7 +184,8 @@ function unfold(li) {
 }
 /* the picture: the ground itself takes on the page under the hand (assets/grounds.js) */
 const peeks = new Map(); let listEnd = 400;
-const fetchPeek = a => { const u = new URL(a.dataset.peek.split('|')[0], location.href).href; let p = peeks.get(u); if (!p) { p = { img: new Image(), up: 0, goal: 0, tex: null, a: 1 }; p.img.onload = () => { p.a = p.img.naturalWidth / p.img.naturalHeight; }; p.img.src = u; peeks.set(u, p); } return p; };
+// data-peek: small | large | thumbnail | the part of it that is shown (x,y,w,h) | how much contrast it keeps
+const fetchPeek = a => { const [small, large, , near, soft] = a.dataset.peek.split('|'), u = new URL(near ? large : small, location.href).href, id = u + near + soft; let p = peeks.get(id); if (!p) { const n = near ? near.split(',').map(Number) : [0, 0, 1, 1]; p = { img: new Image(), up: 0, goal: 0, tex: null, a: 1, near: n, soft: +soft || 1 }; p.img.onload = () => { p.a = p.img.naturalWidth * n[2] / (p.img.naturalHeight * n[3]); }; p.img.src = u; peeks.set(id, p); } return p; };
 function rise(a) { spot(a); for (const p of peeks.values()) p.goal = 0; if (a?.dataset.peek && ready) fetchPeek(a).goal = 1; }
 /** one dot of the print lies beside the name under the hand, and rolls along with it */
 function spot(a) {
@@ -222,7 +223,7 @@ addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); 
 function panes(row, k = -1, plays = false) {
   if (!opens()) { row.style.height = ''; return; }
   const all = $$('.slit', row), n = all.length, W = row.clientWidth, gap = 3; if (!n || !W) return;
-  const room = Math.max(420, innerHeight - (row.getBoundingClientRect().top + scrollY) - 26), wide = Math.min(W * .68, Math.max(300, room * .56) * 16 / 9), tall = wide * 9 / 16, line = Math.max(23, Math.min(92, (room - tall) / Math.max(1, n - 1) - gap)), sum = tall + (n - 1) * (line + gap), shut = (sum - (n - 1) * gap) / n;
+  const room = Math.max(420, innerHeight - (row.getBoundingClientRect().top + scrollY) - 26), wide = Math.min(W * .68, Math.min(Math.max(300, room * .56), room - (n - 1) * 26) * 16 / 9), tall = wide * 9 / 16, line = Math.max(23, Math.min(92, (room - tall) / Math.max(1, n - 1) - gap)), sum = tall + (n - 1) * (line + gap), shut = (sum - (n - 1) * gap) / n;
   const pw = plays ? Math.max(wide, Math.min(W - 230, (room - (n - 1) * (Math.min(line, 26) + gap)) * 16 / 9, W * .84)) : wide, thin = plays ? Math.min(line, 26) : line; let y = 0;
   all.forEach((x, i) => {
     let w = pw, h = k < 0 ? shut : thin; if (i === k) { const a = parseFloat(x.style.getPropertyValue('--a')) || 16 / 9; h = pw * 9 / 16; w = Math.min(pw, h * a); h = w / a; }

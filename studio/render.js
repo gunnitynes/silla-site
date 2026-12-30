@@ -41,8 +41,8 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const head = (title, sub = '') => `<div class="head${NAV.some(n => n[1] === title) ? ' same' : ''}"><h1>${h(title)}</h1>${sub ? `<p>${h(sub)}</p>` : ''}</div>`;
   const img = (r, i, alt = '') => `<img class="w" data-src="${big(r, i)}" alt="${h(alt)}">`;
   /* films as lines, one under the other: one can open while the others stay in sight */
-  const slits = (r, works, title, { sub = '', under = '' } = {}) => {
-    let o = head(title, sub) + `<section class="slits closed low">`;
+  const slits = (r, works, title, { sub = '', under = '', high = false } = {}) => {
+    let o = head(title, sub) + `<section class="slits closed ${high ? 'high' : 'low'}">`;
     works.forEach((w, n) => {
       const [x, y] = size[w.pic] || [1280, 720];
       o += `<div class="slit" id="w${n + 1}" style="--a:${(x / y).toFixed(3)}"${at(w.k)}><button class="hole" ${src(r, w)} aria-label="Play ${h(w.t)}"><img src="${big(r, w.pic)}" alt="" width="${x}" height="${y}"></button><div class="cap"><div class="say">${T(w.k + '.t', w.t)}<div class="told">` + (w.d ? `<span class="long">${T(w.k + '.d', w.d)}<br></span>` : w.by ? `${T(w.k + '.by', w.by)}<br>` : '') + '<button class="play">Play</button>' + (w.slug ? ` <a class="more-on" href="${w.slug}/">Credits</a>` : '') + '</div></div></div></div>';
@@ -67,7 +67,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   const FP = k => C.faces[k]?.id, first = l => l[0]?.id;
   const PEEK = { 'mr-silla': menuPics(C).includes(C.silla.menu) ? C.silla.menu : FP(C.silla.face), 'mr-silla/listen/': FP(C.listen.face), 'mr-silla/videos/': SO[0]?.pic, 'mr-silla/shows/': FP(C.tour.face), 'mr-silla/photos/': FP(C.photos.find(k => C.faces[k]?.original)), art: (EX[2] || EX[0])?.cover, 'art/video-works/': VW.at(-1)?.pic, 'music-video-work': (VI.find(v => v.slug === 'give-in') || VI[0])?.pic, design: (DE[1] || DE[0])?.id, 'design/artwork/': first(DE.filter(d => d.kind !== 'poster')), 'design/posters/': first(DE.filter(d => d.kind === 'poster')), 'commercial-music': CO[0]?.pic, about: FP(C.about.face) };
   EX.forEach(e => { PEEK[`art/${e.slug}/`] = e.cover || e.works[0].id; }); VI.forEach(v => { PEEK[`music-video-work/${v.slug}/`] = v.pic; }); CO.forEach((c, n) => { PEEK[`commercial-music/#w${n + 1}`] = c.pic; });
-  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}"` : '';
+  const peek = (r, k) => PEEK[k] ? ` data-peek="${small(r, PEEK[k])}|${big(r, PEEK[k])}|${PEEK[k].includes("/") ? r + PEEK[k] : r + thumb(PEEK[k])}|${Object.values(C.faces).find(f => f.near && f.id === PEEK[k])?.near.join() || ''}|${/^(art|commercial-music)\b/.test(k) ? .45 : ''}"` : '';
   const menu = (r, path) => {
     const cur = path.split('/')[0]; let o = '';
     for (const [s, n] of NAV) {
@@ -105,8 +105,8 @@ export function render(C, { edit = false, address = 'https://www.making-records.
 
   page('mr-silla', 'Mr. Silla', r => head('Mr. Silla') + face(r, C.silla.face, 'Mr. Silla') + '<nav class="onward" aria-label="Mr. Silla">' + SUBS['mr-silla'].map(([u, t]) => `<a href="${u}">${h(t)}</a>`).join('') + '</nav>', { cls: 'mixed', desc: 'Mr. Silla: listen, watch and shop.', image: og2(C.silla.face), portrait: C.silla.face });
   const spotify = u => (/open\.spotify\.com\/(?:intl-\w+\/)?(?:embed\/)?((?:album|playlist|track|artist)\/\w+)/.exec(u) || [])[1];
-  page('mr-silla/listen', 'Listen + Shop, Mr. Silla', r => `<section class="flow"><h1 hidden>Listen + Shop</h1><div class="albums">${C.listen.players.filter(p => spotify(p.u)).map(p => `<iframe title="${h(p.t)} on Spotify" loading="lazy" src="https://open.spotify.com/embed/${spotify(p.u)}" allow="encrypted-media; fullscreen"></iframe>`).join('')}</div>
-<p>${links(C.listen.links, 'listen.links')}</p></section>${face(r, C.listen.face)}`, { cls: 'mixed', desc: 'Listen to Mr. Silla.', image: og2(C.listen.face), portrait: C.listen.face });
+  page('mr-silla/listen', 'Listen + Shop, Mr. Silla', r => `<section class="flow"><h1 hidden>Listen + Shop</h1><p class="doors">${links(C.listen.links, 'listen.links')}</p><div class="albums">${C.listen.players.filter(p => spotify(p.u)).map(p => `<iframe title="${h(p.t)} on Spotify" loading="lazy" src="https://open.spotify.com/embed/${spotify(p.u)}" allow="encrypted-media; fullscreen"></iframe>`).join('')}</div>
+</section>${face(r, C.listen.face)}`, { cls: 'mixed', desc: 'Listen to Mr. Silla.', image: og2(C.listen.face), portrait: C.listen.face });
   page('mr-silla/videos', 'Videos, Mr. Silla', r => slits(r, SO, 'Videos', { sub: 'Mr. Silla' }), { cls: 'mixed', desc: 'Videos by Mr. Silla.', image: og2('videos') });
   /* every show is written down once; the browser moves a show to the past when its day is over (assets/site.js) */
   page('mr-silla/shows', 'Tour, Mr. Silla', r => {
@@ -139,7 +139,7 @@ export function render(C, { edit = false, address = 'https://www.making-records.
   for (const e of EX) page('art/' + e.slug, e.title, r => stage(r, e.works, e.title, e.place, e.k + '.place'), { cls: sheet ? 'mixed' : '', desc: e.place, image: og(e.cover || e.works[0].id), ground: e.ground || 'art' });
   if (VW.length) page('art/video-works', 'Video works', r => slits(r, VW, 'Video works'), { cls: 'mixed', desc: 'Video works by Sigurlaug Gísladóttir.', image: VW.at(-1).pic });
 
-  page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work'), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'give-in') || VI[0])?.pic });
+  page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work', { high: true }), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'give-in') || VI[0])?.pic });
   VI.forEach((v, n) => {
     const x = VI[(n + 1) % VI.length], cr = v.cr.filter(Boolean);
     page('music-video-work/' + v.slug, `${v.t}, ${v.by}`, r => `<section class="flow"${at(v.k)}><div class="film"><button ${src(r, v)} aria-label="Play ${h(v.t)}">${img(r, v.pic, v.t)}</button></div><h1>${T(v.k + '.t', v.t)}. ${T(v.k + '.by', v.by)}${v.year ? `, ${T(v.k + '.year', v.year)}` : ''}</h1><p><button class="play">Play</button></p>${v.note ? `<p>${T(v.k + '.note', v.note)}</p>` : ''}<p>${v.cr.map((c, i) => c ? T(`${v.k}.cr.${i}`, c) : '').filter(Boolean).join('<br>')}</p>${v.quote ? `<p>“${T(v.k + '.quote', v.quote)}”<br>${T(v.k + '.quoteBy', v.quoteBy)}</p>` : ''}<p>Next: <a href="../${x.slug}/">${h(x.t)}, ${h(x.by)}</a></p></section>`, { cls: 'mixed', desc: `${v.t} by ${v.by}.${cr[0] ? ` ${cr[0]}.` : ''}`, image: v.pic });
