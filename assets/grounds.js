@@ -37,9 +37,11 @@ const INKED = `vec3 ground(vec2 p,vec2 q){vec3 paper=PAPER+(n(p*.7)-.5)*.016;flo
 const print = (paper, ink, mark) => ({ scale: 1, light: 1, shadow: .22, paper: paper.split(',').map(Number), ink: ink.split(',').map(Number), code: 'uniform vec3 PAPER,INK;' + PRINT + mark + INKED });
 /* other ways to print, for all pages at once (chosen in the studio, under Design). the colours still come from the page */
 const screen = mark => ({ scale: 1, light: 1, shadow: .22, code: 'uniform vec3 PAPER,INK;' + PRINT + mark + INKED });
-const ROUND = `
+/* the overview pages share one screen of round grey dots. it ends where the menu begins */
+const OVERVIEW = print('.945,.941,.918', '.47,.475,.48', `
+float beside(float x){return R.x>820.?smoothstep(125.,285.,x):.62;}
 float mark(vec2 p,vec2 q){float c=.927,s=.375,z=8.5;vec2 g=mat2(c,s,-s,c)*p/z,id=floor(g)+.5,o=mat2(c,-s,s,c)*(id*z);
- float r=mix(.40,.05,sea(o))*quiet(o.x),d=length(g-id);return smoothstep(.09,-.09,d-r);}`;
+ float r=mix(.40,.05,sea(o))*beside(o.x),d=length(g-id);return smoothstep(.09,-.09,d-r)*smoothstep(.0,.05,r);}`);
 const GROUNDS = {
 large: screen(`
 float mark(vec2 p,vec2 q){return dots(p,24.,vec2(.927,.375),.45,still(p.x));}`),
@@ -63,10 +65,7 @@ vec3 ground(vec2 p,vec2 q){if(calm<.004&&pk.x<.004)return tone;float f=R.x>820.?
 /* the videos of Mr. Silla: plum on the colour of the wall */
 silla: print('.957,.925,.894', '.52,.20,.36', `
 float mark(vec2 p,vec2 q){return dots(p,8.,vec2(.927,.375),.41,still(p.x));}`),
-/* the overview pages share one screen of round dots, each in its own ink. design: blue */
-print: print('.945,.94,.915', '.20,.27,.93', ROUND),
-/* art: green */
-art: print('.95,.945,.925', '.05,.56,.44', ROUND),
+print: OVERVIEW, art: OVERVIEW, lines: OVERVIEW, groove: OVERVIEW,
 /* INEXHAHALELE: dots that breathe, in for four seconds and out for five */
 breath: print('.955,.94,.905', '.93,.62,.12', `
 float mark(vec2 p,vec2 q){float z=11.,c=.866,s=.5;vec2 g=mat2(c,s,-s,c)*p/z,id=floor(g)+.5,o=mat2(c,-s,s,c)*(id*z);float x=fract(T/9.-length(o-R*.5)/R.y*.12);float b=x<.44?smoothstep(0.,.44,x):1.-smoothstep(.44,1.,x);
@@ -77,8 +76,4 @@ float mark(vec2 p,vec2 q){return dots(p,9.5,vec2(.891,.454),.41,quiet(p.x));}`),
 /* SUB ARC: terracotta, coarse */
 wood: print('.955,.935,.895', '.88,.40,.24', `
 float mark(vec2 p,vec2 q){return dots(p,10.5,vec2(.966,-.259),.41,quiet(p.x));}`),
-/* films: orange */
-lines: print('.95,.94,.92', '.95,.43,.08', ROUND),
-/* commercial music: rose */
-groove: print('.95,.935,.925', '.90,.24,.42', ROUND)
 };

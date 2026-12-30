@@ -6,7 +6,7 @@
 :root{--pad:28px;--side:276px;--top:28px;--low:100px}
 @property --ink{syntax:'<color>';inherits:true;initial-value:#fff}
 body{transition:--ink 1.1s;--paper:#46525a;--ink:#fff}
-body:not([data-bg=sea]){--paper:#f1f0ea;--ink:#17171c}body[data-bg=lines]{--paper:#f0f0ee}body[data-bg=groove]{--paper:#f2eeec}body[data-bg=silla]{--paper:#f4ece4}
+body:not([data-bg=sea]){--paper:#f1f0ea;--ink:#17171c}body[data-bg=silla]{--paper:#f4ece4}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;background:#46525a}html.held{overflow:hidden}
@@ -103,8 +103,10 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 .face.whole{left:50%;right:auto;top:0;bottom:auto;width:max(100vw,66.67vh);height:auto;transform:translateX(-50%);-webkit-mask:none;mask:none}
 .come main{animation:come 1.3s ease-in-out}@keyframes come{from{opacity:0}30%{opacity:0}}
 
-/* and the way onward from there */
-.onward{position:fixed;z-index:2;left:var(--pad);bottom:20px;display:grid;justify-items:start}.onward a{padding:6px 0}.onward a:hover{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
+/* and the way onward from there: four words on the bare wall, where the eyes in the photograph are looking */
+.onward{position:fixed;z-index:2;left:73vw;top:80px;display:grid;justify-items:start;font-size:clamp(1.6rem,3.1vw,3.8rem);line-height:1.12;letter-spacing:-.012em}
+.onward a{position:relative;padding:.12em 0;transition:opacity .3s}.onward:has(a:hover) a:not(:hover){opacity:.5}
+.onward a::before{content:"";position:absolute;left:-.55em;top:.62em;width:.2em;height:.2em;border-radius:50%;background:currentColor;scale:0;transition:scale .3s cubic-bezier(.3,.8,.15,1)}.onward a:is(:hover,:focus-visible)::before{scale:1}
 
 /* tour */
 .flow.tour{min-height:0;padding-bottom:0}.flow.tour .none p+p{margin-top:.2em}.gone{position:relative;z-index:1;padding:64px 0 90px var(--side);max-width:calc(100vw - min(74vh,(100vw - var(--side) - 330px)) + 40px)}.gone h2{margin-bottom:.7em}
@@ -177,7 +179,8 @@ figcaption .take{text-decoration:underline;text-underline-offset:.22em;text-deco
  .mixed .head{position:absolute}.face:not(.whole){right:0;height:auto;width:100%;-webkit-mask:linear-gradient(transparent,#000 20%);mask:linear-gradient(transparent,#000 20%)}
  .flow.bio{--col:100%}.write{font-size:1.2rem}.story{columns:auto;margin:24px 0 34px}.write{display:grid}.flow .write a{text-decoration-color:currentColor}
  .flow:has(+.face){max-width:none;min-height:0;padding-right:var(--pad);padding-bottom:0}.flow+.face{position:static;margin-top:-30px}
- .onward{position:absolute;bottom:auto;top:calc(100svh - 176px);font-size:1.15rem}.gone{padding:44px var(--pad) 60px;max-width:none}.dates li{grid-template-columns:46px 62px minmax(0,1fr)!important;padding:5px 0}.dates li span+span{grid-column:3;opacity:.72}.dates i{opacity:1;display:inline}.dates i::before{content:", "}.dates a{display:block}.next li span+span{opacity:1}
+ /* on a phone: one line along the foot of the photograph */
+ .onward{position:absolute;left:var(--pad);right:var(--pad);top:calc(100svh - 72px);max-width:440px;display:flex;justify-content:space-between;font-size:1.2rem;letter-spacing:0}.onward a{padding:12px 0;white-space:nowrap}.onward a::before{display:none}.gone{padding:44px var(--pad) 60px;max-width:none}.dates li{grid-template-columns:46px 62px minmax(0,1fr)!important;padding:5px 0}.dates li span+span{grid-column:3;opacity:.72}.dates i{opacity:1;display:inline}.dates i::before{content:", "}.dates a{display:block}.next li span+span{opacity:1}
  .slits{margin:var(--top) var(--pad) 0}.slits .slit{margin-bottom:26px}.slit video,.slit iframe{height:auto;aspect-ratio:var(--a)}.hole{aspect-ratio:var(--a);width:100%}.hole:has(~*){max-height:78svh}
  .cap{padding-top:8px}.under{margin:80px var(--pad) 60px;font-size:1.2rem}
  .wall{display:block;padding:var(--top) var(--pad) 40px}.wall>div+div,.hang+.hang{margin-top:22px}.hang figcaption{height:auto}.scrub{height:44px;padding:18px 0}.hang figcaption br{display:none}.where{white-space:normal}
