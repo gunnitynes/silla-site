@@ -154,6 +154,25 @@ button.box{width:calc(100vw - var(--side) - var(--pad))}
 }
 @media(max-width:820px){.walks{padding:var(--top) 0 40px}.walk+.walk{margin-top:44px}.way{gap:10px;scroll-snap-type:x proximity;scroll-padding:0 var(--pad);padding:0 var(--pad)}.stand{height:min(58vw,300px);aspect-ratio:var(--a);max-width:86vw;scroll-snap-align:start;background-size:contain;background-repeat:no-repeat;background-position:center}.walk figcaption{padding:12px var(--pad) 0}.walk .where{display:block;margin:0}.walk .which,.dots{display:none}}
 
+/* art: one passage through all works (rooms.js). the picture covers the page; the words stay beside it */
+main:has(.passage):not(.listed,.flying)>*{visibility:hidden}main.flying>:not(.fly){display:none}
+.plain{padding:var(--top) var(--pad) 90px var(--side)}.plain p+p{margin-top:1em}.plain figure+figure{margin-top:9vh}.plain img{width:auto;height:auto;max-height:84vh}.plain a{text-decoration:underline;text-underline-offset:.22em}
+html:has(body.covered){overflow:hidden}body.covered{transition:--ink .3s;user-select:none;-webkit-user-select:none}body.covered.lit:not([data-bg=sea]):not(:has(.out,.full)){--ink:#fff}
+.leave main{opacity:0!important;transition:opacity .28s!important}
+.fly{animation:arrive .7s ease-out}@keyframes arrive{from{opacity:0}}.come .fly{animation:none}
+.view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}.view.go{cursor:pointer}
+.fly :is(h2,p){font-weight:inherit}.fly .head{pointer-events:none}
+.tells{position:fixed;z-index:2;left:var(--pad);bottom:24px;width:calc(var(--side) - 2*var(--pad));max-height:calc(100svh - 540px);min-height:0;overflow:hidden auto;scrollbar-width:none;line-height:1.32;pointer-events:none}.tells span{display:block}
+.say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:821px) and (max-height:620px){.tells{max-height:92px}.fly .head p{display:none}}
+
+/* in art the menu steps aside; the words about the exhibition take its place under the name (site.js: asked) */
+@media(min-width:821px) and (scripting:enabled){
+ .bare:not(.menu-word) #menu{transition:opacity .35s}html:not(.asked) .bare:not(.menu-word) #menu:not(.out,:has(:focus-visible)){opacity:0}html:not(.asked) .bare:not(.menu-word) #menu:not(.out,:has(:focus-visible)) *{pointer-events:none!important}
+ .bare:not(.menu-word) .head{top:96px;transition:filter .35s}.asked .bare:not(.menu-word) .head,.bare:has(.out,#menu :focus-visible) .head{filter:opacity(0)}
+ .bare:not(.menu-word) .tells{max-height:calc(100svh - 230px)}
+}
+
 /* photos: a click fetches the original */
 .work figure:not(.on) :is(.take,figcaption){visibility:hidden}.on .take .face{pointer-events:auto;cursor:pointer}
 figcaption .take{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}figcaption .take~span{opacity:.72}
@@ -186,5 +205,6 @@ figcaption .take{text-decoration:underline;text-underline-offset:.22em;text-deco
  .wall{display:block;padding:var(--top) var(--pad) 40px}.wall>div+div,.hang+.hang{margin-top:22px}.hang figcaption{height:auto}.scrub{height:44px;padding:18px 0}.hang figcaption br{display:none}.where{white-space:normal}
  .flow{padding-top:78px;padding-bottom:50px}.film{width:100%}.mixed .corner{position:absolute}.mixed:has(.full) .corner{position:fixed}
 }
+@media(max-width:820px){.tells{bottom:24px;width:auto;right:var(--pad);height:104px;max-height:none}}
 @media(max-width:820px) and (orientation:landscape){.box{left:38vw}.head,.work figcaption{width:32vw}.strip{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

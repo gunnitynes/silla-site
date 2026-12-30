@@ -126,6 +126,7 @@ function draw(t) {
   for (const w of works) { const ok = w.img.complete && w.img.naturalWidth && (!ready || w.tex), g = ok ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 7 : 3.4))); if (w.up > .985 && g === 1) w.up = 1; if (w.face && ready && poured < 1) w.up = g; if (!ready) w.img.style.opacity = w.up; }
   for (const w of peeks.values()) { const g = w.tex ? w.goal : 0; w.up += (g - w.up) * (1 - Math.exp(-dt * (g < w.up ? 4.5 : 3.6))); if (w.up < .003 && !g) w.up = 0; if (w.up > .985 && g) w.up = 1; }
   if (!ready || vid.readyState < 2) return;
+  if (passage?.on && poured >= 1 && calm < .01 && !away() && root.classList.contains('gl')) return; // the artworks cover the whole ground
   const d = Math.min(devicePixelRatio || 1, 2), W = Math.round(innerWidth * d), H = Math.round(cv.clientHeight * d);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   if (frame !== vid.currentTime) { frame = vid.currentTime; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tv); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vid); } catch { giveUp(); return; } }
@@ -212,12 +213,20 @@ function shine(e) {
 }
 addEventListener('pointermove', shine, { passive: true });
 const phone = on => { $('#menu').classList.toggle('full', on); root.classList.toggle('held', on); $('.burger').setAttribute('aria-expanded', on); $('.burger').setAttribute('aria-label', on ? 'Close' : 'Menu'); $('.burger span').textContent = on ? 'Close' : 'Menu'; if (!on) unfold(null); else unfold($('#menu .now')?.closest('.m>li') || null); };
+// in art the menu steps aside (body.bare): it shows for a moment on arrival, and comes back when the hand moves to its corner, or a finger touches it
+let chosen = false, asked = false, aside;
+const bare = () => side() && document.body.matches('.bare'), corner = e => e.clientX < 250 && e.clientY < $('#menu').getBoundingClientRect().bottom + 16;
+const call = (on, ms = 0) => { clearTimeout(aside); aside = undefined; if (on === asked && !ms) return; if (ms) aside = setTimeout(() => { aside = undefined; if (away()) call(false, 400); else call(false); }, ms); else { asked = on; root.classList.toggle('asked', on); } };
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !bare()) return; if (corner(e)) { if (!chosen) call(true); } else { chosen = false; if (asked && aside === undefined && !away()) call(false, 350); } }, { passive: true });
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !bare() || e.target.closest?.('.name')) return; if (!asked ? corner(e) : !e.target.closest?.('#menu')) { e.stopPropagation(); if (asked) unfold(null); call(!asked); } }, true);
 // a chosen word closes the menu, and it stays closed until the hand has left that word
 let hush = '', px = 0, toward = false;
 const key = li => li?.firstElementChild.textContent || '';
-addEventListener('pointermove', e => { toward = e.clientX > px; px = e.clientX; }, { passive: true });
+// flying through an artwork hides the menu for a moment: a hand resting there has not left the word
+const gone = () => $('.corner').style.visibility === 'hidden';
+addEventListener('pointermove', e => { toward = e.clientX > px; px = e.clientX; if (hush && !gone() && key(e.target.closest?.('.m>li')) !== hush) hush = ''; }, { passive: true });
 addEventListener('pointerover', e => {
-  if (!side() || e.pointerType !== 'mouse') return; const li = e.target.closest?.('.m>li'); clearTimeout(intent);
+  if (!side() || e.pointerType !== 'mouse' || gone()) return; const li = e.target.closest?.('.m>li'); clearTimeout(intent);
   if (hush && key(li) === hush) return; hush = '';
   if (li) { if (li !== open) intent = setTimeout(() => unfold(li), open ? (toward ? 340 : 110) : 90); } else if (open) intent = setTimeout(() => unfold(null), 320);
 });
@@ -337,6 +346,19 @@ function glow2() { // the glitter on the water, read a few times a second
 }
 if (!still) setInterval(() => { if (!document.hidden && performance.now() > calmTill && vid.readyState > 1) glow2(); }, 66);
 
+/* ---------- art: one passage through all exhibitions (assets/rooms.js, fetched the first time it is needed) ---------- */
+$$('head link').forEach(l => { l.href = l.href; }); // the address changes, the icon stays where it is
+let passage = null, coming = null;
+/** the passage has come to another work, maybe in another exhibition: the address is already right, the rest follows */
+function moved(r) { here = location.pathname; document.title = `${r.ex || 'Art'} – Sigurlaug Gísladóttir`; $$('#menu .m a').forEach(a => { const me = a.pathname === location.pathname; if (a.closest('.m ul')) a.classList.toggle('now', me); if (me) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+function art() {
+  const m = $('main'); if (!$('.passage', m)) { passage?.leave(); return; }
+  // the address changes along the way, so the links in the corner must not depend on it
+  $$('.corner a').forEach(a => { a.href = a.href; if (a.dataset.peek) a.dataset.peek = a.dataset.peek.split('|').map((x, i) => i < 3 ? new URL(x, location.href).href : x).join('|'); });
+  const enter = () => { if (m.isConnected && passage) passage.enter(m); }; if (passage) { enter(); return; }
+  (coming ||= import('./rooms.js').then(x => x.make({ away, moved })).then(p => { passage = window.__art = p; })).then(enter).catch(e => { console.warn('the artworks as a plain list instead:', e); m.classList.add('listed'); });
+}
+
 /* ---------- moving about ---------- */
 const jump = i => { const s = works.filter(w => w.sec); if (s.length) s[(i + s.length) % s.length].sec.scrollIntoView({ behavior: 'instant' }); };
 addEventListener('keydown', e => { if (e.altKey || e.metaKey || e.ctrlKey || /VIDEO|INPUT/.test(e.target.tagName) || writing() || away()) return; const row = $('.slits'); if (row && opens() && /^Arrow(Left|Right)$/.test(e.key)) { const l = $$('.slit', row), i = l.findIndex(x => x.matches('.open')); e.preventDefault(); widen(l[(i + (e.key === 'ArrowRight' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length]); return; } if (shown < 0) return; if (e.key === 'ArrowRight') { e.preventDefault(); jump(shown + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); jump(shown - 1); } });
@@ -362,9 +384,13 @@ addEventListener('click', e => {
     return;
   }
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button || a.target || a.hasAttribute('download') || a.origin !== location.origin) return;
+  if (passage?.find(a.href) !== undefined) {
+    e.preventDefault(); if (side() && tapped === 'touch' && a.parentElement.matches('.m>li') && $('ul', a.parentElement) && a.parentElement !== open) { unfold(a.parentElement); return; }
+    if (side() && a.closest('#menu')) { hush = key(a.closest('.m>li')); unfold(null); chosen = true; call(false); } phone(false); passage.go(passage.find(a.href)); return;
+  }
   if (a.pathname === location.pathname && a.hash) { const s = $(a.hash); if (s) { e.preventDefault(); if (side() && a.closest('#menu')) hush = key(a.closest('.m>li')); phone(false); if (opens()) widen(s.closest('.slit')); s.scrollIntoView({ behavior: 'instant' }); history.replaceState(history.state, '', a.hash); if (side()) unfold(null); } return; }
   e.preventDefault(); if (side() && tapped === 'touch' && a.parentElement.matches('.m>li') && $('ul', a.parentElement) && a.parentElement !== open) { unfold(a.parentElement); return; }
-  if (side() && a.closest('#menu')) { hush = key(a.closest('.m>li')); unfold(null); }
+  if (side() && a.closest('#menu')) { hush = key(a.closest('.m>li')); unfold(null); chosen = true; }
   if (a.pathname === location.pathname && !a.hash) { phone(false); scrollTo({ top: 0, behavior: 'instant' }); return; }
   go(a.href, true);
 });
@@ -373,19 +399,20 @@ history.scrollRestoration = 'manual';
 let trip = 0, here = location.pathname;
 addEventListener('refresh', () => go(location.href, false, scrollY, true)); // the studio: the same page, with new words
 async function go(url, push, y = 0, quiet = false) {
-  const n = ++trip; let doc;
+  const n = ++trip; let doc; const out = passage?.on && !quiet ? (passage.rest(), root.classList.add('leave'), new Promise(r => setTimeout(r, 300))) : null; // the artwork fades away before the ground flows on
   try { const r = await fetch(url); if (!r.ok) throw 0; doc = new DOMParser().parseFromString(await r.text(), 'text/html'); } catch { location.href = url; return; }
   const f = $('.face', doc); // have the portrait ready before anything changes
   if (f) { const i = new Image(); i.src = new URL(f.dataset.src, new URL(url, location.href)).href; await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); }
-  if (n !== trip) return; if (!$('main', doc)) { location.href = url; return; }
+  await out; if (n !== trip) return; if (!$('main', doc)) { location.href = url; return; }
   if (push) { history.replaceState({ y: scrollY }, ''); history.pushState({ y: 0 }, '', url); }
   here = location.pathname; document.title = doc.title; body.className = doc.body.className; body.style.cssText = doc.body.style.cssText; for (const k of Object.keys(body.dataset)) delete body.dataset[k]; Object.assign(body.dataset, doc.body.dataset);
   const sea = $('#sea video', doc); sea.base = new URL(url, location.href).href; if (film(sea) !== vid.src) { vid.poster = new URL(sea.getAttribute('poster'), sea.base).href; delete vid.dataset.levels; Object.assign(vid.dataset, sea.dataset); vid.src = film(sea); run(); } root.classList.remove('held'); open = null; clearTimeout(intent);
   for (const s of ['.corner', 'main']) $(s).replaceWith(document.adoptNode($(s, doc)));
+  root.classList.remove('leave');
   root.classList.remove('come'); void root.offsetWidth; if (!quiet) root.classList.add('come');
   page(); if (quiet) poured = 1.001; const to = location.hash && $(location.hash); if (to && !y) to.scrollIntoView({ behavior: 'instant' }); else scrollTo({ top: y, behavior: 'instant' }); if (!quiet) $('main').focus({ preventScroll: true });
 }
-addEventListener('popstate', e => { if (location.pathname !== here) go(location.href, false, e.state?.y || 0); });
+addEventListener('popstate', e => { const i = passage?.find(location.href); if (i !== undefined) { passage.go(i, false); return; } if (location.pathname !== here) go(location.href, false, e.state?.y || 0); });
 /* a show whose day is over moves to the past by itself */
 function tour() {
   const next = $('.next'), past = $('.past'); if (!next || !past) return; const d = new Date(), today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
@@ -393,7 +420,7 @@ function tour() {
   for (const ul of [next, past]) { let year = ''; $$('li', ul).forEach(li => { const y = $('time', li).dateTime.slice(0, 4); $('b', li).textContent = y === year ? '' : y; year = y; }); }
   $('.none').hidden = !!$('li', next);
 }
-function page() { shown = -2; tour(); gather(); title(); hang(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
+function page() { if (bare()) { call(true); call(false, 1300); } shown = -2; tour(); gather(); art(); title(); hang(); const f = $('.slits'); if (f && opens()) setTimeout(() => { if (f.isConnected && !f.matches('.live')) widen((location.hash && $(location.hash)?.closest('.slit')) || (f.matches('.closed') ? null : $('.slit', f))); }, still ? 0 : 900); }
 page(); requestAnimationFrame(draw);
 if (!body.dataset.tone) addEventListener('load', () => setTimeout(() => { const l = $('.m a[href$="mr-silla/"]'); if (l) new Image().src = new URL('../img/face/whole.webp', l.href).href; }, 1500));
 })();

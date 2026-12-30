@@ -717,6 +717,62 @@
      "d": "2021."
     }
    ]
+  },
+  {
+   "slug": "drawings",
+   "name": "Drawings",
+   "year": "",
+   "place": "",
+   "ground": "art",
+   "cover": "022c5694d9de485488ef6daa42e4f905",
+   "wall": "022c5694d9de485488ef6daa42e4f905",
+   "works": [
+    {
+     "id": "022c5694d9de485488ef6daa42e4f905",
+     "t": "Drawing 1",
+     "d": ""
+    },
+    {
+     "id": "4f670a4bbb9a491dbc7bc2d2fe3f077d",
+     "t": "Drawing 2",
+     "d": ""
+    },
+    {
+     "id": "5dbd3e931cea48df9b74735d8aa635cd",
+     "t": "Drawing 3",
+     "d": ""
+    },
+    {
+     "id": "6da0f7fa8f90483fa088c29785d71fb2",
+     "t": "Drawing 4",
+     "d": ""
+    },
+    {
+     "id": "9be2170eaf474c9f82fcb7eab911451b",
+     "t": "Drawing 5",
+     "d": ""
+    },
+    {
+     "id": "9fc99a91dacd425f8112ccb38c9a45ce",
+     "t": "Drawing 6",
+     "d": ""
+    },
+    {
+     "id": "a4b5e495fe464e7bbbfd97094eac6338",
+     "t": "Drawing 7",
+     "d": ""
+    },
+    {
+     "id": "ac5535d528bc4f0380a40e7f7a1b2ae5",
+     "t": "Drawing 8",
+     "d": ""
+    },
+    {
+     "id": "ad1fd2fe6299471197754f967caf62fe",
+     "t": "Drawing 9",
+     "d": ""
+    }
+   ]
   }
  ],
  "visuals": [
@@ -1722,6 +1778,42 @@
   "33eb158b62554732bb2869df6319922f": [
    900,
    600
+  ],
+  "022c5694d9de485488ef6daa42e4f905": [
+   633,
+   900
+  ],
+  "4f670a4bbb9a491dbc7bc2d2fe3f077d": [
+   900,
+   866
+  ],
+  "5dbd3e931cea48df9b74735d8aa635cd": [
+   632,
+   900
+  ],
+  "6da0f7fa8f90483fa088c29785d71fb2": [
+   641,
+   900
+  ],
+  "9be2170eaf474c9f82fcb7eab911451b": [
+   900,
+   670
+  ],
+  "9fc99a91dacd425f8112ccb38c9a45ce": [
+   628,
+   900
+  ],
+  "a4b5e495fe464e7bbbfd97094eac6338": [
+   635,
+   900
+  ],
+  "ac5535d528bc4f0380a40e7f7a1b2ae5": [
+   900,
+   639
+  ],
+  "ad1fd2fe6299471197754f967caf62fe": [
+   630,
+   900
   ]
  }
 }

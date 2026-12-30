@@ -127,8 +127,16 @@ export function render(C, { edit = false, address = 'https://www.making-records.
     return `<section class="work" id="w${n + 1}"${at('face:' + k)}><figure><a class="take" ${get} aria-label="Download photo ${n + 1} in full size">${face(r, k)}</a><figcaption><a class="take" ${get}>Download original</a><br><span>${o.size[0]} × ${o.size[1]} px, ${mb.toFixed(mb >= 2 ? 0 : 1)} MB</span></figcaption></figure></section>`;
   }).join('') + '<nav class="strip" aria-label="Photos">' + PH.map((k, n) => { const i = C.faces[k].id, [x, y] = size[i]; return `<a href="#w${n + 1}" aria-label="Photo ${n + 1}"><img src="${r}${thumb(i)}" alt="" width="${Math.max(1, Math.round(x * 96 / y))}" height="96"></a>`; }).join('') + '</nav>', { desc: 'Photos of Mr. Silla.', image: og2(PH[0]), portrait: PH[0] });
 
-  /* the Art page is a wall: one large work from each exhibition */
+  /* art is one passage through all works (assets/rooms.js): every page of it carries the whole list. the plain list is for browsers that cannot draw it.
+     in the studio, and with the other designs, the works stand one at a time or all at once as before */
+  const fly = !edit && EX.length && K.works === 'one' && K.art === 'wall';
+  const passage = JSON.stringify({ at: 'art/', ex: EX.map(e => ({ slug: e.slug, t: e.title, place: e.place || '', works: e.works.map(w => ({ id: w.id, t: w.t || '', d: w.d || '', asp: +((size[w.id] || [1, 1])[1] / (size[w.id] || [1, 1])[0]).toFixed(4) })) })) }).replace(/</g, '\\u003c');
+  const through = (r, title, sub, rows) => head(title, sub) + `<section class="plain">${rows}</section><script type="application/json" class="passage">${passage}</script>`;
+  const plainly = (r, e) => e.works.map((w, n) => { const [x, y] = size[w.id] || [900, 900]; return `<figure id="w${n + 1}"><img src="${small(r, w.id)}" alt="${h(w.t)}" width="${x}" height="${y}" loading="lazy"><figcaption>${h(w.t)}${w.d ? `<br>${h(w.d)}` : ''}</figcaption></figure>`; }).join('');
+
+  /* the other designs: the Art page is a wall, one large work from each exhibition */
   page('art', 'Art', r => {
+    if (fly) return through(r, EX[0].title, EX[0].place, plainly(r, EX[0])); // art begins at the first work
     const hang = (u, t, d, ims, first, k) => {
       const n = Math.max(0, ims.findIndex(i => i[0] === first)), i = ims[n][0], [x, y] = size[i];
       return [y / x, `<figure class="hang" style="--a:${(x / y).toFixed(4)}"${at(k)}><a class="leaf" href="${u}/" aria-label="${h(t)}"><img src="${big(r, i)}" alt="" width="${x}" height="${y}"></a><div class="scrub" role="slider" tabindex="0" aria-label="Works in ${h(t)}" aria-valuemin="1" aria-valuemax="${ims.length}" aria-valuenow="${n + 1}" data-first="${n}" data-leaves="${ims.map(q => small(r, q[0])).join('|')}" data-names="${ims.map(q => h(q[1])).join('|')}">${ims.map((_, q) => q === n ? '<i class="on"></i>' : '<i></i>').join('')}</div><figcaption><a href="${u}/">${h(t)}</a><span class="which" aria-hidden="true"></span><br><span class="where">${h(d)}</span></figcaption></figure>`];
@@ -142,9 +150,9 @@ export function render(C, { edit = false, address = 'https://www.making-records.
       return head('Art') + '<section class="walks">' + EX.map(e => walk(e.slug, e.title, e.place, e.works.map(w => [w.id, plain(w.t)]), e.wall, e.k)).join('') + (VW.length ? walk('video-works', 'Video works', '', VW.map(v => [v.pic, v.t]), C.visualsWall, 'visuals') : '') + '</section>';
     }
     return head('Art') + `<section class="wall" style="--l:${L.toFixed(4)};--q:${q.toFixed(4)}${a.length > 2 ? `;--more:${a.length - 2}` : ''}"><div>${a.map(f => f[1]).join('')}</div><div>${b.map(f => f[1]).join('')}</div></section>`;
-  }, { cls: 'mixed', desc: 'Exhibitions and video works by Sigurlaug Gísladóttir.', image: og((EX[2] || EX[0])?.cover) });
-  for (const e of EX) page('art/' + e.slug, e.title, r => stage(r, e.works, e.title, e.place, e.k + '.place'), { cls: sheet ? 'mixed' : '', desc: e.place, image: og(e.cover || e.works[0].id), ground: e.ground || 'art' });
-  if (VW.length) page('art/video-works', 'Video works', r => slits(r, VW, 'Video works'), { cls: 'mixed', desc: 'Video works by Sigurlaug Gísladóttir.', image: VW.at(-1).pic });
+  }, { cls: fly ? 'mixed bare' : 'mixed', desc: 'Exhibitions and video works by Sigurlaug Gísladóttir.', image: og((EX[2] || EX[0])?.cover) });
+  for (const e of EX) page('art/' + e.slug, e.title, r => fly ? through(r, e.title, e.place, plainly(r, e)) : stage(r, e.works, e.title, e.place, e.k + '.place'), { cls: fly ? 'mixed bare' : sheet ? 'mixed' : '', desc: e.place, image: og(e.cover || e.works[0].id), ground: fly ? 'art' : e.ground || 'art' });
+  if (VW.length) page('art/video-works', 'Video works', r => slits(r, VW, 'Video works'), { cls: fly ? 'mixed bare' : 'mixed', desc: 'Video works by Sigurlaug Gísladóttir.', image: VW.at(-1).pic });
 
   page('music-video-work', 'Music Video Work', r => slits(r, VI, 'Music Video Work'), { cls: 'mixed', desc: 'Music videos directed by Sigurlaug Gísladóttir.', image: (VI.find(v => v.slug === 'give-in') || VI[0])?.pic });
   VI.forEach((v, n) => {

@@ -29,4 +29,6 @@ The token has run out, or both passwords are lost: steps 3 to 5 again. If the pa
 
 - The backgrounds are drawn live by `assets/grounds.js`: one sea, printed as dots in a different ink for each section.
 - The sea is the full original clip played forwards and then backwards, joined into one file (`video/sea.mp4`).
+- Art is one passage through all exhibitions (`assets/rooms.js`, only loaded there): a work hangs still until someone clicks, scrolls or pinches, then it opens and the next one is behind it. The openings are in `assets/openings.json` and `.webp`, made by `_source/openings/make.py`; a work added in the studio opens in a simple arch. The studio itself shows these pages one work at a time. A browser that cannot draw it gets a plain list.
+- In Art the menu is hidden and comes back at the top left corner (`body.bare`).
 - Old Wix addresses forward to the new pages.
