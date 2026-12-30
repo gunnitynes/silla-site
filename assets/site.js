@@ -224,15 +224,15 @@ addEventListener('focusin', e => { if (!side() || !e.target.matches(':focus-visi
 addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#menu.full')) phone(false); else unfold(null); } });
 addEventListener('resize', () => { if (side() && $('#menu.full')) phone(false); });
 
-/* ---------- films: lines, one under the other. the film under the hand opens like a blind until it is one whole picture; every other film stays where it is in the row, still a line ---------- */
+/* ---------- films: lines, one under the other. the film under the hand opens like a blind over the full width of the row (a square film stays as wide as the others and plays in the middle); every other film stays where it is in the row, still a line ---------- */
 /** k: the open one (-1: none). the row is as tall open as closed, so nothing else on the page moves, and a line opens around the hand that touched it */
 function panes(row, k = -1, plays = false) {
   if (!opens()) { row.style.height = ''; return; }
   const all = $$('.slit', row), n = all.length, W = row.clientWidth, gap = 3; if (!n || !W) return;
   const room = Math.max(420, innerHeight - (row.getBoundingClientRect().top + scrollY) - 26), wide = Math.min(W * .68, Math.min(Math.max(300, room * .56), room - (n - 1) * 26) * 16 / 9), tall = wide * 9 / 16, line = Math.max(23, Math.min(400, (room - tall) / Math.max(1, n - 1) - gap)), sum = tall + (n - 1) * (line + gap), shut = (sum - (n - 1) * gap) / n;
-  const pw = plays ? Math.max(wide, Math.min(W - 230, (room - (n - 1) * (Math.min(line, 26) + gap)) * 16 / 9, W * .84)) : wide, thin = plays ? Math.min(line, 26) : line; let y = 0;
+  const pw = plays ? Math.max(wide, Math.min(W - 230, (room - (n - 1) * (Math.min(line, 26) + gap)) * 16 / 9, W * .84)) : wide, thin = plays ? Math.max(Math.min(line, 26), Math.min(line, (room - pw * 9 / 16) / Math.max(1, n - 1) - gap)) : line; let y = 0;
   all.forEach((x, i) => {
-    let w = pw, h = k < 0 ? shut : thin; if (i === k) { const a = parseFloat(x.style.getPropertyValue('--a')) || 16 / 9; h = pw * 9 / 16; w = Math.min(pw, h * a); h = w / a; }
+    let w = pw, h = k < 0 ? shut : thin; if (i === k) { const a = parseFloat(x.style.getPropertyValue('--a')) || 16 / 9; h = pw / Math.max(a, 16 / 9); }
     x.style.setProperty('--y', y.toFixed(1) + 'px'); x.style.setProperty('--h', h.toFixed(1) + 'px'); x.style.setProperty('--w', w.toFixed(1) + 'px'); y += h + gap;
   });
   row.style.setProperty('--pw', pw.toFixed(1) + 'px'); row.style.height = Math.max(sum, y - gap).toFixed(1) + 'px';
